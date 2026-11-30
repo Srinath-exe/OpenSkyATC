@@ -9,7 +9,27 @@ export const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? ''
 export const mapboxAvailable = () => MAPBOX_TOKEN.length > 0
 
 const subs = new Set<() => void>()
+
+/* When Mapbox refuses us (a bad token, the usage limit, a bill) or never sends its style, the game falls back to the
+   classic map for the rest of this visit (MapboxMap reports it). The player's saved choice is kept, so the next visit
+   tries Mapbox again. */
+const FALLBACK_KEY = 'atc-mapbox-fallback'
+let fallback: string | null = null
+try { fallback = typeof window === 'undefined' ? null : window.sessionStorage.getItem(FALLBACK_KEY) } catch { /* storage blocked */ }
+/** Why this visit is on the classic map instead of Mapbox, or null. */
+export const mapboxFallback = (): string | null => fallback
+export function mapboxFailed(reason: string): void {
+  if (fallback) return
+  fallback = reason
+  try { window.sessionStorage.setItem(FALLBACK_KEY, reason) } catch { /* storage blocked */ }
+  for (const f of subs) f()
+}
+
 export function getMapEngine(): MapEngine {
+  const e = pickEngine()
+  return e === 'mapbox' && fallback ? 'classic' : e
+}
+function pickEngine(): MapEngine {
   if (typeof window === 'undefined') return 'classic'
   try {
     const q = new URLSearchParams(window.location.search).get('map')

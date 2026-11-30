@@ -20,6 +20,7 @@ import '../core/models.dart';
 import '../ui/theme.dart';
 import 'airports.dart';
 import 'fleet.dart';
+import 'flat_map.dart';
 import 'game_controller.dart';
 
 const _fontB = ['DIN Pro Bold', 'Arial Unicode MS Bold'];
@@ -46,6 +47,8 @@ const _margin = 2000.0, _minZoom = 12.3;
 class AirportMapController {
   _AirportMapState? _s;
   void flyToAirport() => _s?._flyHome();
+  /// Why the map is the app's own instead of Mapbox (null while Mapbox serves it).
+  String? get fallback => _s?._fallback;
   void flyToApproach() => _s?._flyApproach();
   void flyTopDown() => _s?._flyTopDown();
   void follow(int id) => _s?._follow(id);
@@ -109,6 +112,7 @@ class _AirportMapState extends State<AirportMap> {
 
   @override
   void dispose() {
+    _noStyle?.cancel();
     widget.game.removeListener(_onGame);
     _frameSub?.cancel();
     _cueSub?.cancel();
@@ -163,6 +167,7 @@ class _AirportMapState extends State<AirportMap> {
 
   void _flyHome() {
     _followId = null;
+    _flat.currentState?.home();
     _map?.flyTo(_home, MapAnimationOptions(duration: 1200));
   }
 
@@ -182,6 +187,10 @@ class _AirportMapState extends State<AirportMap> {
   /// A flight in the air is miles out, beyond the airport: the camera shows the runway it is landing on instead (a
   /// departure that has left, the airfield), and does not follow it.
   Future<void> _follow(int id) async {
+    if (_fallback != null) {
+      setState(() => _followId = id);
+      return;
+    }
     final map = _map;
     final a = _latest?.aircraft.where((x) => x.id == id).firstOrNull;
     if (map == null || a == null) return;
@@ -617,8 +626,48 @@ class _AirportMapState extends State<AirportMap> {
     widget.onTapAircraft?.call(best >= 0 ? f.aircraft[best].id : null);
   }
 
+  // ── when Mapbox will not serve the map: the app's own (flat_map.dart) ──
+  // A refused token or a style that cannot load at once; the usage limit or a bill (402 / 429) before the map is up or
+  // four times in 30 s; no style at all within 30 s (offline before the map was ever cached). The next shift tries
+  // Mapbox again. --dart-define=MAP_FAIL=401|429|slow fakes each, for tests.
+  String? _fallback;
+  final _flat = GlobalKey<FlatAirportMapState>();
+  int _limited = 0;
+  DateTime _limitedSince = DateTime(2000);
+  Timer? _noStyle;
+  static const _fake = String.fromEnvironment('MAP_FAIL');
+
+  void _refuse(String why) {
+    if (_fallback != null || !mounted) return;
+    _noStyle?.cancel();
+    debugPrint('map fallback: $why');
+    setState(() {
+      _fallback = why;
+      _map = null;
+    });
+  }
+
+  void _onLoadError(MapLoadingErrorEventData e) {
+    final m = e.message;
+    if (e.type == MapLoadErrorType.STYLE || RegExp(r'\b40[13]\b|unauthori[sz]ed|forbidden|access token', caseSensitive: false).hasMatch(m)) {
+      _refuse(e.type == MapLoadErrorType.STYLE && !RegExp(r'40[13]|token', caseSensitive: false).hasMatch(m) ? 'Mapbox did not answer' : 'Mapbox refused the token');
+      return;
+    }
+    if (RegExp(r'\b(402|429)\b|too many requests|payment required|rate limit|quota', caseSensitive: false).hasMatch(m)) {
+      final now = DateTime.now();
+      if (now.difference(_limitedSince).inSeconds > 30) {
+        _limitedSince = now;
+        _limited = 0;
+      }
+      if (!_styleLoaded || ++_limited >= 4) _refuse('Mapbox is over its usage limit');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_fallback != null) {
+      return FlatAirportMap(key: _flat, game: widget.game, reason: _fallback!, onTapAircraft: widget.onTapAircraft, followId: _followId);
+    }
     return Stack(fit: StackFit.expand, children: [
       _mapWidget(),
       IgnorePointer(
@@ -638,8 +687,15 @@ class _AirportMapState extends State<AirportMap> {
       key: const ValueKey('airport-map'),
       styleUri: MapboxStyles.STANDARD,
       cameraOptions: _home,
+      onMapLoadErrorListener: _onLoadError,
       onMapCreated: (m) {
         _map = m;
+        _noStyle ??= Timer(const Duration(seconds: 30), () {
+          if (!_styleLoaded) _refuse('Mapbox did not answer');
+        });
+        if (_fake == '401') Future<void>.delayed(const Duration(seconds: 2), () => _refuse('Mapbox refused the token'));
+        if (_fake == '429') Future<void>.delayed(const Duration(seconds: 2), () => _refuse('Mapbox is over its usage limit'));
+        if (_fake == 'slow') Future<void>.delayed(const Duration(seconds: 2), () => _refuse('Mapbox did not answer'));
         m.scaleBar.updateSettings(ScaleBarSettings(enabled: false));
         m.compass.updateSettings(CompassSettings(position: OrnamentPosition.TOP_LEFT, marginTop: 128, marginLeft: 14));   // clear of the view buttons on the right
         m.attribution.updateSettings(AttributionSettings(marginBottom: 150));

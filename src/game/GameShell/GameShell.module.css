@@ -220,3 +220,6 @@
 
 /* radar layer picker (sandbox builds) sits in the bottom-left corner: the board column ends above it */
 .shell:has([data-testid="radar-layers"]) .bay { bottom: 114px; }
+
+/* the map fell back from Mapbox to the game's own (MapboxMap/engine.ts) */
+.mapNote { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 5; max-width: min(560px, calc(100% - 24px)); padding: 8px 14px; border-radius: 10px; background: rgba(12, 14, 18, 0.88); border: 1px solid rgba(255, 255, 255, 0.12); color: rgba(243, 239, 230, 0.86); font-size: 13px; line-height: 1.35; text-align: center; pointer-events: none; }

@@ -29,11 +29,15 @@ AirportInfo airportOf(String icao) => kAirports.firstWhere((a) => a.icao == icao
 class PickMap {
   PickMap.fromJson(Map<String, dynamic> j)
       : taxi = _l(j['taxi']), apron = _l(j['apron']), bldg = _l(j['bldg']), rw = _l(j['rw']),
+        lng0 = (j['lng0'] as num?)?.toDouble(), lat0 = (j['lat0'] as num?)?.toDouble(),
         rwn = [for (final r in (j['rwn'] as List? ?? const [])) [for (final n in r as List) '$n']];
   static List<List<double>> _l(Object? v) => [for (final a in (v as List? ?? const [])) [for (final n in a as List) (n as num).toDouble()]];
 
   /// Flat x, y lists in metres (x east, y south) round the field's middle.
   final List<List<double>> taxi, apron, bldg, rw;
+
+  /// The point the metres are measured from (x east, y south).
+  final double? lng0, lat0;
 
   /// The runway numbers at the two ends of each of [rw].
   final List<List<String>> rwn;

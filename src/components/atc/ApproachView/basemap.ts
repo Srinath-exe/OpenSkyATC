@@ -62,6 +62,11 @@ export class Basemap {
     if (!this.map) {
       const c0 = proj.toLngLat(cam.x, cam.y)
       this.map = new this.mb.Map({ container: this.el, style: STYLE[this.look].url, interactive: false, attributionControl: true, fadeDuration: 0, center: [c0.lng, c0.lat], zoom: zoomOf(cam, proj), projection: 'mercator' })
+      // Mapbox refusing (token, usage limit, bill): no map under the scope, which reads on its own (the Classic look)
+      this.map.on('error', (ev) => {
+        const err = (ev as { error?: Error & { status?: number } }).error, st = err?.status ?? 0
+        if ([401, 402, 403, 429].includes(st) || /Unauthorized|Forbidden|Too Many Requests|Payment Required/i.test(err?.message ?? '')) { this.look = 'classic'; this.el.style.display = 'none' }
+      })
     }
     const m = this.map
     const key = `${cam.x.toFixed(1)}|${cam.y.toFixed(1)}|${cam.k.toExponential(5)}|${cam.width}|${cam.height}|${m.loaded() ? 1 : 0}`

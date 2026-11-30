@@ -44,7 +44,7 @@ import { useShellHotkeys } from './useShellHotkeys'
 import { CloudVeil } from './CloudVeil'
 import { startTaxiFeed } from '@/game/TaxiMap/feed'
 import { cloudGate } from '@/components/atc/cloudGate'
-import { useMapEngine } from '@/components/atc/MapboxMap/engine'
+import { mapboxFallback, useMapEngine } from '@/components/atc/MapboxMap/engine'
 
 const GroundView = dynamic(() => import('@/components/atc/GroundView'), { ssr: false, loading: () => <div className={styles.viewPending}>Loading map</div> })
 // the 3D world (three.js + the map code) is its own chunk: the shell is interactive while it downloads, and its world
@@ -269,6 +269,7 @@ export function GameShell({ loading = false, loadError = null, onRetry, overlay,
                 <CloudVeil mode={effTr} ready={farReady} onCovered={onCovered} onOpen={onOpen} onDone={onTrDone} />
               </>
             ) : view === 'radar' ? <ApproachView key={`radar-${icao}`} /> : use3d ? (mapEngine === 'mapbox' ? <MapboxMap key={`mapbox-${icao}`} /> : <WorldMap key={`world-${icao}`} />) : <GroundView key={`ground-${icao}`} />) : null}
+            {mapEngine === 'classic' && mapboxFallback() && view !== 'radar' ? <div className={styles.mapNote} role="status" data-testid="map-fallback">{mapboxFallback()}, so this is the game&rsquo;s own map. Mapbox is tried again on your next visit.</div> : null}
           </div>
 
           {paused ? (

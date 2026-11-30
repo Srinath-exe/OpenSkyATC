@@ -19,7 +19,7 @@ import { sunPosition } from '@/components/atc/WorldMap/sky'
 import { TUTOR_EVENT, markListening } from '@/components/atc/WorldMap/tutor'
 import type { Cue } from '@/game/Tutorial/lessons'
 import type { XY } from '@/lib/sim/projection'
-import { MAPBOX_TOKEN } from './engine'
+import { MAPBOX_TOKEN, mapboxFailed } from './engine'
 import { MapCover } from '@/components/atc/PixelLanding'
 import { detectTier, getGraphicsPref, publishDetected, type Tier } from '@/components/atc/WorldMap/quality'
 import { relabel, EMPTY, addAirportLayers, addGameLayers, lightFor, trafficLayer, type Light, type TrafficLayer } from './layers'
@@ -255,7 +255,24 @@ export function MapboxMap({ hidden = false }: { hidden?: boolean }) {
       if (hiddenRef.current) onHidden.current(true)
       if (!labelsRef.current) applyLabels.current()
     })
-    map.on('error', (ev) => { const msg = (ev as { error?: Error }).error?.message ?? ''; if (/token|401|403|Unauthorized|Forbidden/i.test(msg)) { setStatus('error'); setError('Mapbox refused the token') } })
+    // Mapbox refusing us falls back to the classic map for this visit (engine.ts): a bad token at once, the usage limit
+    // or a bill (402 / 429) before the map is up or several times running, or no style at all within 30 s.
+    // (?mapfail=401|429|slow fakes each, for tests.)
+    let limited = 0, limitedSince = 0
+    const refuse = (why: string) => { if (disposed) return; setStatus('error'); setError(why); mapboxFailed(why) }
+    map.on('error', (ev) => {
+      const err = (ev as { error?: Error & { status?: number } }).error, msg = err?.message ?? '', st = err?.status ?? 0
+      if (st === 401 || st === 403 || /token|\b40[13]\b|Unauthorized|Forbidden/i.test(msg)) { refuse('Mapbox refused the token'); return }
+      if (st === 402 || st === 429 || /\b(402|429)\b|Too Many Requests|Payment Required|rate limit|quota/i.test(msg)) {
+        const now = Date.now(); if (now - limitedSince > 30_000) { limitedSince = now; limited = 0 }
+        if (!ready || ++limited >= 4) refuse('Mapbox is over its usage limit')
+      }
+    })
+    const noStyle = window.setTimeout(() => { if (!ready && !map.isStyleLoaded()) refuse('Mapbox did not answer') }, 30_000)
+    map.once('style.load', () => window.clearTimeout(noStyle))
+    const fake = new URLSearchParams(window.location.search).get('mapfail')
+    if (fake === '401' || fake === '429') map.once('load', () => { for (let i = 0; i < 4; i++) map.fire('error', { error: Object.assign(new Error(fake === '401' ? 'Unauthorized' : 'Too Many Requests'), { status: +fake }) }) })
+    if (fake === 'slow') refuse('Mapbox did not answer')
 
     // ── light and weather from the sim (every 2 s) ──
     const applyLight = (force = false) => {
@@ -341,6 +358,7 @@ export function MapboxMap({ hidden = false }: { hidden?: boolean }) {
     raf = requestAnimationFrame(frame)
 
     return () => {
+      window.clearTimeout(noStyle)
       disposed = true; noKeys(); cancelAnimationFrame(raf); window.clearInterval(lightTimer); window.removeEventListener(TUTOR_EVENT, onTutor); window.removeEventListener('skycontrol:repaint', onRepaint); window.removeEventListener(VIEW_EVENT, onView)
       if (ready) markListening(false)
       el.removeEventListener('wheel', onWheel); el.removeEventListener('touchmove', onTouch); el.removeEventListener('touchend', onTouch)
