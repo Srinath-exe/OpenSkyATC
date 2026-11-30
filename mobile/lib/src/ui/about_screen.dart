@@ -46,8 +46,8 @@ const _credits = [
     ('FlightGear AI aircraft', 'The aircraft and their liveries, by the FlightGear community (Ian Tolosa, Brett Harrison, Innis Cunningham and many more)', 'GNU GPL v2, source and changes in the notice', '$kSite/models/fleet/NOTICE.txt'),
   ]),
   ('Voice', [
-    ('ATC-ASR 110M', 'Hears your radio calls on this phone. Our model, fine-tuned from NVIDIA Parakeet TDT-CTC 110M', 'CC BY-NC-SA 4.0 (non-commercial, from its training data)', 'https://huggingface.co/srinath-exe/skycontrol-atc-asr-110m'),
-    ('OpenATC command model', 'Turns what you said into a command. Our model', 'Apache-2.0', 'https://huggingface.co/srinath-exe/skycontrol-atc-command-2m'),
+    ('ATC-ASR 110M', 'Hears your radio calls on this phone. Our model, fine-tuned from NVIDIA Parakeet TDT-CTC 110M', 'CC BY-NC-SA 4.0 (non-commercial, from its training data)', 'https://huggingface.co/srinath-exe/openatc-asr-110m'),
+    ('OpenATC command model', 'Turns what you said into a command. Our model', 'Apache-2.0', 'https://huggingface.co/srinath-exe/openatc-command-2m'),
     ('sherpa-onnx', 'Runs the speech model', 'Apache-2.0', 'https://github.com/k2-fsa/sherpa-onnx'),
   ]),
   ('Sounds and type', [
