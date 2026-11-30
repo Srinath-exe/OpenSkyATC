@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://openatc.aeon-labs.site"><img src=".github/readme/pill-play.webp" height="42" alt="Play it live"></a>&nbsp;
   <a href="https://openatc.aeon-labs.site/learn"><img src=".github/readme/pill-learn.webp" height="42" alt="Learn the ropes"></a>&nbsp;
-  <a href="https://huggingface.co/srinath-exe"><img src=".github/readme/pill-models.webp" height="42" alt="Get the models"></a>
+  <a href="https://huggingface.co/collections/srinath-exe/openatc-6b0d346a6e949baf7f3c70ee"><img src=".github/readme/pill-models.webp" height="42" alt="Get the models"></a>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 
 You are the ground, tower or approach controller at San Francisco, New York JFK, Paris, Dubai, Singapore or Tokyo. Key the mic and talk the way a real controller does; the pilots read it back, ask when they did not catch it, and fly what you said. Everything that listens, understands or speaks runs on small models, in the browser tab or in the phone app. **No large language model and no GPU, anywhere.**
 
-> OpenATC was called SkyControl until recently, so the models on Hugging Face and some internal names still carry the old one.
+> OpenATC was called SkyControl until recently, so some internal names still carry the old one. The models are in the [OpenATC collection](https://huggingface.co/collections/srinath-exe/openatc-6b0d346a6e949baf7f3c70ee) on Hugging Face.
 
 ## The game
 
@@ -89,8 +89,8 @@ pilot readback ◀── pilot voice (Paradee 8M) ◀── phraseology.ts ◀�
 
 | model | job | runs | size | speed |
 |---|---|---|---|---|
-| [**ATC-ASR**](https://huggingface.co/srinath-exe/skycontrol-atc-asr-110m) | your voice to text, fine-tuned from NVIDIA Parakeet on 190 hours of air-traffic speech | phone and browser (a CPU server until it has downloaded) | 110M weights, 136 MB | 0.15 s for a five-second call |
-| [**System One**](https://huggingface.co/srinath-exe/skycontrol-atc-command-2m) | what you said to a command, trained from scratch | phone and browser | 2M weights, 2 MB | 58 ms median |
+| [**ATC-ASR**](https://huggingface.co/srinath-exe/openatc-asr-110m) | your voice to text, fine-tuned from NVIDIA Parakeet on 190 hours of air-traffic speech | phone and browser (a CPU server until it has downloaded) | 110M weights, 136 MB | 0.15 s for a five-second call |
+| [**System One**](https://huggingface.co/srinath-exe/openatc-command-2m) | what you said to a command, trained from scratch | phone and browser | 2M weights, 2 MB | 58 ms median |
 | **Safety gate** | send, ask to confirm, or "say again" | phone and browser | 0.07 MB | under 1 ms |
 | **Paradee 8M** (third party) | the pilots' voices, through a radio filter | browser (the phone's own voice in the app) | 8.2 MB | 6× real time |
 
