@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="https://huggingface.co/spaces/srinath-exe/openatc"><b>Try the voice chain in your browser</b></a> ·
   <a href="https://github.com/Srinath-exe/OpenSkyATC/releases/latest"><b>Android app (APK)</b></a> ·
   <a href="https://srinath.aeon-labs.site">Portfolio</a> ·
   <a href="https://huggingface.co/srinath-exe">Hugging Face</a> ·

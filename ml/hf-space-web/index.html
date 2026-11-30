@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenATC · talk to the planes</title>
+<link rel="icon" href="openatc-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap">
+<style>
+:root { --bg: #0b0b0d; --ink: #f3efe6; --muted: rgba(243,239,230,.62); --faint: rgba(243,239,230,.42); --line: rgba(243,239,230,.1); --card: rgba(243,239,230,.04); --o: #f5933f; --g: #5cffb0; --y: #f8d36b; --r: #ff7a6a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'DM Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { background: radial-gradient(ellipse 70% 50% at 80% -10%, rgba(245,147,63,.18), transparent 70%), radial-gradient(ellipse 60% 50% at -10% 110%, rgba(92,255,176,.07), transparent 70%), var(--bg); min-height: 100vh; }
+a { color: inherit; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 22px 20px 60px; }
+nav { display: flex; align-items: center; gap: 10px; }
+nav .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: .02em; text-decoration: none; }
+nav .brand img { width: 24px; height: 24px; }
+nav .sp { flex: 1; }
+nav a.l { font-size: 14px; color: var(--muted); text-decoration: none; padding: 8px 12px; border-radius: 999px; }
+nav a.l:hover { color: var(--ink); background: var(--card); }
+nav a.play { background: var(--o); color: #1a0f05; font-weight: 700; padding: 9px 16px; border-radius: 999px; text-decoration: none; font-size: 14px; }
+.hero { padding: 46px 0 8px; }
+.ey { font: 500 12px 'DM Mono', monospace; letter-spacing: .18em; text-transform: uppercase; color: var(--o); }
+h1 { font: 400 clamp(40px, 6.4vw, 78px)/.98 'Playfair Display', Georgia, serif; letter-spacing: -.025em; margin: 14px 0 0; }
+h1 em, h2 em { font-style: italic; color: var(--o); }
+.lead { font-size: 17px; line-height: 1.55; color: var(--muted); max-width: 680px; margin: 18px 0 0; }
+.models { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 28px 0 0; }
+.m { border-radius: 16px; padding: 14px 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); position: relative; overflow: hidden; }
+.m::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--t); }
+.m b { font: 400 20px 'Playfair Display', serif; color: var(--t); }
+.m .j { font: 12px 'DM Mono', monospace; color: var(--faint); margin-top: 2px; }
+.m .st { display: flex; align-items: center; gap: 8px; margin-top: 10px; font: 12.5px 'DM Mono', monospace; color: var(--muted); }
+.m .st i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
+.m .st.ok i { background: var(--g); }
+.m .st.busy i { background: var(--y); animation: blink 1s steps(2) infinite; }
+.m .bar { height: 3px; border-radius: 2px; background: var(--line); margin-top: 8px; overflow: hidden; }
+.m .bar u { display: block; height: 100%; width: 0; background: var(--t); transition: width .2s; }
+.m button { margin-top: 8px; }
+@keyframes blink { 50% { opacity: .3; } }
+.grid { display: grid; grid-template-columns: 1fr 1.08fr; gap: 18px; margin-top: 30px; }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+.panel { border-radius: 22px; padding: 20px; background: rgba(14,14,18,.85); box-shadow: inset 0 0 0 1px var(--line), 0 40px 100px -40px rgba(0,0,0,.9); }
+.lab { font: 500 11.5px 'DM Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); margin: 0 0 10px; }
+.seats { display: flex; flex-wrap: wrap; gap: 8px; }
+.seat { border: 0; cursor: pointer; font: 600 13.5px 'DM Sans'; color: var(--ink); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); padding: 9px 14px; border-radius: 999px; }
+.seat[aria-pressed=true] { background: var(--o); color: #1a0f05; box-shadow: none; }
+.ac { display: grid; gap: 6px; margin: 18px 0 0; }
+.a { display: grid; grid-template-columns: 82px 1fr auto; gap: 10px; align-items: baseline; padding: 9px 12px; border-radius: 12px; background: rgba(243,239,230,.03); box-shadow: inset 0 0 0 1px var(--line); font: 13px 'DM Mono', monospace; }
+.a b { color: var(--ink); font-weight: 500; }
+.a span { color: var(--muted); font-family: 'DM Sans'; font-size: 13.5px; text-transform: capitalize; }
+.a em { font-style: normal; color: var(--faint); font-size: 12px; }
+.a.hot { box-shadow: inset 0 0 0 1.5px var(--o); background: rgba(245,147,63,.08); }
+.ptt { margin: 20px 0 0; width: 100%; height: 76px; border: 0; border-radius: 20px; cursor: pointer; background: var(--o); color: #1a0f05; font: 800 18px 'DM Sans'; letter-spacing: .06em; display: flex; align-items: center; justify-content: center; gap: 12px; touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .12s, box-shadow .2s; }
+.ptt svg { width: 22px; height: 22px; }
+.ptt.on { transform: scale(.985); background: #ff6a3a; box-shadow: 0 0 0 6px rgba(255,106,58,.22); }
+.ptt:disabled { opacity: .55; cursor: wait; }
+.hint { font-size: 12.5px; color: var(--faint); margin-top: 8px; text-align: center; }
+.type { display: flex; gap: 8px; margin-top: 14px; }
+.type input { flex: 1; min-width: 0; background: rgba(243,239,230,.04); border: 0; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); border-radius: 12px; padding: 12px 14px; font: 15px 'DM Sans'; outline: none; }
+.type input:focus { box-shadow: inset 0 0 0 1.5px var(--o); }
+.btn { border: 0; cursor: pointer; border-radius: 12px; padding: 0 16px; font: 700 14px 'DM Sans'; background: rgba(243,239,230,.1); color: var(--ink); }
+.btn.small { padding: 7px 12px; border-radius: 999px; font-size: 12.5px; }
+.ideas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.idea { border: 0; cursor: pointer; text-align: left; background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); border-radius: 10px; padding: 7px 10px; font: 13px 'DM Sans'; }
+.idea:hover { color: var(--ink); box-shadow: inset 0 0 0 1px rgba(245,147,63,.5); }
+.out .row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.out .k { font: 500 11.5px 'DM Mono', monospace; letter-spacing: .14em; color: var(--o); }
+.out .heard { font-size: 17px; color: #e6e2d9; min-height: 1.3em; }
+.out .cmd { font: 500 clamp(22px, 3.2vw, 30px)/1.15 'DM Mono', monospace; color: #fff; word-break: break-word; }
+.out .path { font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+.verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--c) 11%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent); }
+.verdict b { color: var(--c); font: 700 13px 'DM Mono', monospace; letter-spacing: .14em; }
+.verdict span { color: #e9e5dc; font-size: 14.5px; }
+.conf { margin-left: auto; display: flex; align-items: center; gap: 8px; font: 12.5px 'DM Mono', monospace; color: var(--muted); }
+.conf i { width: 90px; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; display: block; }
+.conf i u { display: block; height: 100%; background: var(--c); }
+.pilot { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: rgba(243,239,230,.035); box-shadow: inset 0 0 0 1px var(--line); display: flex; gap: 12px; align-items: flex-start; }
+.pilot .who { font: 500 11px 'DM Mono', monospace; letter-spacing: .12em; color: var(--faint); text-transform: uppercase; }
+.pilot .said { font: 400 19px/1.35 'Playfair Display', serif; margin-top: 3px; font-variant-numeric: lining-nums; }
+h1, h2, .m b, .nums b { font-variant-numeric: lining-nums; }
+.times { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.times span { font: 12px 'DM Mono', monospace; color: var(--muted); padding: 6px 10px; border-radius: 999px; background: rgba(243,239,230,.04); box-shadow: inset 0 0 0 1px var(--line); }
+.times b { color: var(--g); font-weight: 500; }
+.empty { color: var(--faint); font-size: 15px; line-height: 1.5; padding: 40px 6px; text-align: center; }
+.chain { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 46px; }
+.step { padding: 14px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.step .n { font: 12px 'DM Mono', monospace; color: var(--o); }
+.step b { display: block; margin-top: 6px; font-size: 15px; }
+.step span { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.step.on { box-shadow: inset 0 0 0 1.5px var(--o); background: rgba(245,147,63,.08); }
+footer { margin-top: 46px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 13px; color: var(--faint); line-height: 1.6; }
+footer b { color: var(--muted); }
+h2 { font: 400 clamp(28px, 3.6vw, 40px)/1.05 'Playfair Display', serif; letter-spacing: -.02em; margin: 54px 0 0; }
+.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1px; margin-top: 22px; background: var(--line); border-radius: 18px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+.nums div { background: var(--bg); padding: 20px; }
+.nums b { display: block; font: 400 40px/1 'Playfair Display', serif; font-variant-numeric: lining-nums; }
+.nums span { display: block; margin-top: 8px; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="https://openatc.aeon-labs.site" target="_blank" rel="noopener"><img src="openatc-mark.svg" alt="">OpenATC</a>
+    <span class="sp"></span>
+    <a class="l" href="https://huggingface.co/collections/srinath-exe/openatc-6b0d346a6e949baf7f3c70ee" target="_blank" rel="noopener">Models</a>
+    <a class="l" href="https://github.com/Srinath-exe/OpenSkyATC" target="_blank" rel="noopener">GitHub</a>
+    <a class="play" href="https://openatc.aeon-labs.site" target="_blank" rel="noopener">Play the game</a>
+  </nav>
+
+  <section class="hero">
+    <div class="ey">Air traffic control · on your device</div>
+    <h1>Talk to the planes.<br><em>Watch it fly.</em></h1>
+    <p class="lead">Hold the button and give a clearance the way a controller would. Your call is heard, read, checked and read back by the same small models and the same code as the <a href="https://openatc.aeon-labs.site" target="_blank" rel="noopener">OpenATC</a> game, <b>all running in this browser tab</b>. No server, no GPU, nothing you say leaves this page.</p>
+    <div class="models">
+      <div class="m" style="--t:#5cffb0"><b>ATC-ASR</b><div class="j">hears you · 110M · 136 MB</div><div class="st" id="st-asr"><i></i><span>loads when you first talk</span></div><div class="bar"><u id="bar-asr"></u></div></div>
+      <div class="m" style="--t:#f5933f"><b>System One</b><div class="j">reads you · 2M · 2 MB</div><div class="st" id="st-s1"><i></i><span>loading…</span></div><div class="bar"><u id="bar-s1"></u></div></div>
+      <div class="m" style="--t:#8fb8ff"><b>Safety gate</b><div class="j">checks it · 30 features · &lt;1 ms</div><div class="st ok"><i></i><span>ready (fitted for System One v5)</span></div></div>
+      <div class="m" style="--t:#e7a6ff"><b>Pilot voice</b><div class="j">answers you · Paradee 8M · 8 MB</div><div class="st" id="st-tts"><i></i><span>loads with the first readback</span></div></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="panel">
+      <p class="lab">Your seat</p>
+      <div class="seats" id="seats"></div>
+      <p class="lab" style="margin-top:20px">On frequency</p>
+      <div class="ac" id="ac"></div>
+      <button class="ptt" id="ptt" aria-label="Hold to talk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg><span id="ptt-l">HOLD TO TALK</span></button>
+      <div class="hint" id="hint">Hold the button (or the space bar) while you speak, then let go.</div>
+      <form class="type" id="form"><input id="said" placeholder="…or type what you would say" autocomplete="off"><button class="btn" type="submit">Send</button></form>
+      <div class="ideas" id="ideas"></div>
+    </div>
+    <div class="panel out" id="out"><div class="empty">Pick a seat, then call one of the aircraft on frequency.<br>Try one of the lines under the button if you are not sure what to say.</div></div>
+  </div>
+
+  <div class="chain" id="chain">
+    <div class="step" data-s="hear"><div class="n">01</div><b>Hearing it</b><span>ATC-ASR turns your voice into text, on this device.</span></div>
+    <div class="step" data-s="rules"><div class="n">02</div><b>Rules first</b><span>The game's clean-up and parser read standard phraseology.</span></div>
+    <div class="step" data-s="model"><div class="n">03</div><b>System One</b><span>Only when the rules cannot: one command line from a 2M model.</span></div>
+    <div class="step" data-s="gate"><div class="n">04</div><b>Safety gate</b><span>Send it, ask to confirm, or "say again".</span></div>
+    <div class="step" data-s="pilot"><div class="n">05</div><b>Readback</b><span>The pilot answers in the game's own words.</span></div>
+  </div>
+
+  <h2>Small, and <em>measured on real radio.</em></h2>
+  <div class="nums">
+    <div><b>3.2%</b><span>words wrong by ATC-ASR on 211 real controller transmissions; Whisper large-v3-turbo: 17.7%</span></div>
+    <div><b>154 / 211</b><span>real calls turned into the right command from the audio, with none sent wrong</span></div>
+    <div><b>146 MB</b><span>every model the game uses, together, int8, about 9% of a phone's memory</span></div>
+    <div><b>0</b><span>GPUs, API keys or servers needed to understand you</span></div>
+  </div>
+
+  <footer>
+    <b>About this demo.</b> The aircraft lists stand in for the live game: in OpenATC they come from the simulator, the aircraft move, and the command is flown. Everything else here is the game's own code (transcript repair, rules, System One, the safety gate, the readback wording). The speech model is downloaded from <a href="https://huggingface.co/srinath-exe/openatc-asr-110m" target="_blank" rel="noopener">srinath-exe/openatc-asr-110m</a> and the command model from <a href="https://huggingface.co/srinath-exe/openatc-command-2m" target="_blank" rel="noopener">srinath-exe/openatc-command-2m</a>, then kept in your browser's cache.<br>
+    <b>Credits.</b> ATC-ASR is fine-tuned from NVIDIA Parakeet TDT 110M (CC BY-NC-SA 4.0, from its training data). Pilot voice: Paradee-8M by Sahil Mahendrakar (Apache-2.0, <a href="models/tts/paradee-8m-v1.2/NOTICE">notice</a>). Runs on ONNX Runtime Web. Code MIT, <a href="https://github.com/Srinath-exe/OpenSkyATC" target="_blank" rel="noopener">github.com/Srinath-exe/OpenSkyATC</a>. Built by <a href="https://srinath.aeon-labs.site" target="_blank" rel="noopener">Srinath H</a>.
+  </footer>
+</div>
+
+<script type="module">
+import { decide, pilotReadback, createMicCapture, NeuralPilotVoice, telephonyOf } from './gen/pipeline.js';
+
+const ASR_DIR = 'https://huggingface.co/srinath-exe/openatc-asr-110m/resolve/main/';
+const S1_URL = 'https://huggingface.co/srinath-exe/openatc-command-2m/resolve/main/web';
+const GATE = '/models/s1/2m-free-v5';   // the gate fitted for these exact weights (verify-model.ts): the files are identical
+
+// ── scenes: the aircraft on frequency, as the game writes them for System One ──
+const SCENES = [
+  { name: 'San Francisco · Tower', icao: 'KSFO', ctx: '@TWR 28R 28L 01R 01L\nUAL214 united 214 DEP TWR hold_short h280 28R\nDAL40 delta 40 ARR TWR landing 800ft h284 28L\nASA331 alaska 331 DEP DEP climb 5000ft h300 28R\nSWA221 southwest 221 DEP GND taxi h010 01R',
+    ideas: ['united two one four runway two eight right cleared for takeoff', 'delta forty wind two eight zero at one six runway two eight left cleared to land', 'southwest two two one hold short of runway two eight left', 'alaska three thirty one contact departure'] },
+  { name: 'San Francisco · Approach', icao: 'KSFO', ctx: '@APP 28R 28L\nASA331 alaska 331 ARR APP approach 9000ft h250 28R\nUAE225 emirates 225 ARR APP approach 11000ft h095 28L\nJBU16 jetblue 16 ARR APP approach 7000ft h190 28R',
+    ideas: ["alaska three thirty one, let's get you down to five thousand", 'emirates two two five turn left heading two seven zero', 'jetblue sixteen reduce speed one eight zero knots', 'jetblue one six cleared ils runway two eight right'] },
+  { name: 'New York JFK · Ground', icao: 'KJFK', ctx: '@GND 31L 13R 22R 04L\nAAL100 american 100 DEP GND parked h040 31L\nJBU446 jetblue 446 DEP GND taxi h310 31L\nBAW178 speedbird 178 ARR TWR rollout h310 22R\nDAL402 delta 402 ARR GND taxi h130 13R\nDLH455 lufthansa 455 DEP GND taxi h130 31L',
+    ideas: ['american one hundred cleared to push face north expect runway three one left', 'jetblue four four six taxi to runway three one left via bravo', 'speedbird one seven eight vacate at kilo', 'lufthansa four fifty five continue taxi'] },
+  { name: 'Singapore · Tower', icao: 'WSSS', ctx: '@TWR 02L 02C 20R 20C\nSIA322 singapore 322 DEP TWR hold_short h020 02C\nQTR309 qatari 309 ARR TWR landing 1200ft h017 02L\nANA614 all nippon 614 DEP GND taxi h200 02C',
+    ideas: ['singapore three two two runway zero two charlie cleared for takeoff', 'qatari three zero nine runway zero two left cleared to land', 'qatari three zero nine go around', 'all nippon six one four hold position'] },
+];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let scene = SCENES[0];
+
+function rows(ctx) {
+  return ctx.split('\n').slice(1).map((l) => {
+    const m = l.match(/^(\S+) (.+?) (ARR|DEP) (\S+) (\S+)(?: (\d+)ft)? h(\d+) (\S+)/);
+    if (!m) return null;
+    const what = m[5].replace('_', ' ') + (m[6] ? ` · ${(+m[6]).toLocaleString('en')} ft` : '') + ` · ${m[8]}`;
+    return { cs: m[1], name: m[2].replace(/ (\d+)$/, ' $1'), what };
+  }).filter(Boolean);
+}
+function showScene(i) {
+  scene = SCENES[i];
+  $('seats').querySelectorAll('.seat').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+  $('ac').innerHTML = rows(scene.ctx).map((r) => `<div class="a" data-cs="${r.cs}"><b>${r.cs}</b><span>${esc(r.name)}</span><em>${esc(r.what)}</em></div>`).join('');
+  $('ideas').innerHTML = scene.ideas.map((s) => `<button class="idea" type="button">“${esc(s)}”</button>`).join('');
+  $('ideas').querySelectorAll('.idea').forEach((b, j) => b.onclick = () => { $('said').value = scene.ideas[j]; run([scene.ideas[j]], null); });
+  s1call({ type: 'prefill', ctx: scene.ctx }).catch(() => {});
+}
+SCENES.forEach((s, i) => { const b = document.createElement('button'); b.className = 'seat'; b.textContent = s.name; b.onclick = () => showScene(i); $('seats').appendChild(b); });
+
+// ── workers: System One (the game's own engine), ATC-ASR (onnxruntime-web) ──
+function rpc(worker) {
+  let seq = 0; const wait = new Map();
+  worker.addEventListener('message', (e) => { const m = e.data || {}; const w = wait.get(m.id); if (!w || m.type === 'progress') return; wait.delete(m.id); m.type === 'error' ? w.err(new Error(m.message)) : w.ok(m); });
+  return (msg) => new Promise((ok, err) => { const id = ++seq; wait.set(id, { ok, err }); worker.postMessage({ ...msg, id }); });
+}
+const status = (id, text, cls) => { const el = $(id); el.className = 'st' + (cls ? ' ' + cls : ''); el.querySelector('span').textContent = text; };
+const s1w = new Worker('./voice/s1-worker.js', { type: 'module' }), s1call = rpc(s1w);
+status('st-s1', 'loading 2 MB…', 'busy');
+const s1ready = s1call({ type: 'load', url: S1_URL }).then(() => { status('st-s1', 'ready', 'ok'); $('bar-s1').style.width = '100%'; }, (e) => status('st-s1', 'could not load: ' + e.message));
+
+let asrw = null, asrcall = null, asrready = null;
+function loadAsr() {
+  if (asrready) return asrready;
+  asrw = new Worker('./voice/atc-asr-worker.js?dir=' + encodeURIComponent(ASR_DIR), { type: 'module' }); asrcall = rpc(asrw);
+  const got = {}; status('st-asr', 'downloading 136 MB, once…', 'busy');
+  asrw.addEventListener('message', (e) => { const m = e.data; if (m.type === 'progress') { got[m.file] = [m.loaded, m.total]; const l = Object.values(got).reduce((a, v) => a + v[0], 0); $('bar-asr').style.width = Math.min(100, l / 146.5e6 * 100).toFixed(1) + '%'; status('st-asr', `downloading ${(l / 1e6).toFixed(0)} of 147 MB, once…`, 'busy'); } });
+  asrready = new Promise((ok, err) => {
+    const h = (e) => { if (e.data.type === 'ready') { asrw.removeEventListener('message', h); $('bar-asr').style.width = '100%'; status('st-asr', `ready · loaded in ${(e.data.ms / 1000).toFixed(1)} s`, 'ok'); ok(); } else if (e.data.type === 'error' && !e.data.id) { err(new Error(e.data.message)); } };
+    asrw.addEventListener('message', h); asrw.postMessage({ type: 'load' });
+  });
+  asrready.catch((e) => { status('st-asr', 'could not load: ' + e.message); asrready = null; });
+  return asrready;
+}
+
+// ── the pilot's voice ──
+let actx = null, voice = null;
+function audio() { actx ??= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume(); return { ctx: actx, out: actx.destination }; }
+function sayPilot(text, cs, icao) {
+  const variant = /^[KP]/.test(icao) ? 'FAA' : 'ICAO';
+  voice ??= new NeuralPilotVoice(audio);
+  if (voice.state !== 'ready') {
+    status('st-tts', 'loading 8 MB…', 'busy');
+    voice.load().then((ok) => { status('st-tts', ok ? 'ready' : 'not available here: using the browser voice', ok ? 'ok' : ''); if (ok) voice.say(text, cs, variant); else speechSynthesis.speak(new SpeechSynthesisUtterance(text)); });
+    return;
+  }
+  if (!voice.say(text, cs, variant)) speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+}
+
+// ── one transmission ──
+const light = (...on) => document.querySelectorAll('.step').forEach((s) => s.classList.toggle('on', on.includes(s.dataset.s)));
+async function run(alternatives, asrMs) {
+  await s1ready;
+  let modelMs = null;
+  const l1 = { complete: async (said, cs, ctx) => { const r = await s1call({ type: 'complete', said, callsigns: cs, ctx }); modelMs = r.ms; return { ...r, model: GATE }; } };
+  const t0 = performance.now();
+  const v = await decide(alternatives, scene.ctx, l1);
+  const ms = performance.now() - t0;
+  const cs = (v.line || '').split(' ')[0];
+  document.querySelectorAll('.a').forEach((a) => a.classList.toggle('hot', a.dataset.cs === cs && (v.ok || !v.sayAgain)));
+  const verdict = v.ok ? ['SEND', 'Sent: the pilot reads it back and flies it.', 'var(--g)'] : v.sayAgain ? ['SAY AGAIN', 'Not sent: the pilot asks you to say again.', 'var(--r)'] : ['CONFIRM', 'Held: the game leaves it for you to check and send.', 'var(--y)'];
+  const conf = v.source === 'L0' ? 1 : v.confidence ?? 0;
+  const path = v.source === 'L0' ? 'The rules understood it: no model needed.' : v.source === 'L1' ? 'The rules could not parse it: System One wrote the command and the safety gate checked it.' : 'Not understood.';
+  const rb = v.ok ? pilotReadback(v.line, scene.ctx, scene.icao) : { text: '', callsign: null };
+  const pilotSays = v.ok ? rb.text : v.sayAgain ? 'Say again?' : '';
+  const who = v.ok ? telephonyOf(cs) : 'Pilot';
+  $('out').innerHTML = `
+    <div class="row"><span class="k">HEARD</span><span class="heard">${esc(v.heard || alternatives[0])}</span></div>
+    <div class="row"><span class="k">COMMAND</span><span class="cmd">${esc(v.sayAgain ? 'SAY AGAIN' : v.line || '—')}</span></div>
+    <div class="row"><span class="k">HOW</span><span class="path">${esc(path)}${v.notes && v.notes.length ? ' Repaired: ' + esc(v.notes.join(', ')) + '.' : ''}</span></div>
+    <div class="verdict" style="--c:${verdict[2]}"><b>${verdict[0]}</b><span>${verdict[1]}</span><span class="conf">${v.source === 'L0' ? 'rules: certain' : 'gate ' + Math.round(conf * 100) + '%'}<i><u style="width:${Math.round(conf * 100)}%"></u></i></span></div>
+    ${pilotSays ? `<div class="pilot"><div><div class="who">${esc(who)}</div><div class="said">“${esc(pilotSays)}”</div></div></div>` : ''}
+    <div class="times">${asrMs != null ? `<span>heard in <b>${Math.round(asrMs)} ms</b></span>` : ''}<span>understood in <b>${Math.round(ms)} ms</b>${modelMs != null ? ` (model ${Math.round(modelMs)} ms)` : ''}</span><span>all on this device</span></div>`;
+  light(...(asrMs != null ? ['hear'] : []), 'rules', ...(v.source === 'L1' ? ['model', 'gate'] : []), ...(pilotSays ? ['pilot'] : []));
+  if (pilotSays) sayPilot(pilotSays, v.ok ? cs : undefined, scene.icao);
+}
+
+$('form').addEventListener('submit', (e) => { e.preventDefault(); const t = $('said').value.trim(); if (t) { audio(); run([t], null); } });
+
+// ── push to talk: the game's microphone capture (16 kHz, pre-roll), then ATC-ASR on this device ──
+let mic = null, held = false;
+async function press() {
+  if (held) return; held = true; audio();
+  $('ptt').classList.add('on'); $('ptt-l').textContent = 'LISTENING… LET GO TO SEND';
+  try { mic ??= createMicCapture(); loadAsr(); await mic.start(); }
+  catch (e) { held = false; $('ptt').classList.remove('on'); $('ptt-l').textContent = 'HOLD TO TALK'; $('hint').textContent = 'The microphone is not available: ' + (e.message || e) + '. Type the call instead.'; }
+}
+async function release() {
+  if (!held) return; held = false;
+  $('ptt').classList.remove('on'); $('ptt-l').textContent = 'HOLD TO TALK';
+  let pcm; try { pcm = await mic.stop(); } catch { return; }
+  if (!pcm || pcm.length < 16000 * 0.35) { $('hint').textContent = 'That was very short: hold the button while you speak.'; return; }
+  $('ptt').disabled = true;
+  try {
+    if (!asrready || $('st-asr').className.indexOf('ok') < 0) $('hint').textContent = 'Getting the speech model ready (only the first time)…';
+    await loadAsr();
+    const r = await asrcall({ type: 'transcribe', audio: pcm });
+    $('hint').textContent = 'Hold the button (or the space bar) while you speak, then let go.';
+    if (!r.text) { $('hint').textContent = 'Nothing heard. Try again, a little closer to the microphone.'; return; }
+    $('said').value = r.text;
+    await run([r.text], r.ms);
+  } catch (e) { $('hint').textContent = 'Could not hear it: ' + (e.message || e); }
+  finally { $('ptt').disabled = false; }
+}
+const ptt = $('ptt');
+ptt.addEventListener('pointerdown', (e) => { e.preventDefault(); ptt.setPointerCapture(e.pointerId); press(); });
+ptt.addEventListener('pointerup', release); ptt.addEventListener('pointercancel', release);
+addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && document.activeElement !== $('said')) { e.preventDefault(); press(); } });
+addEventListener('keyup', (e) => { if (e.code === 'Space' && document.activeElement !== $('said')) { e.preventDefault(); release(); } });
+
+showScene(0);
+</script>
+</body>
+</html>
