@@ -3,6 +3,7 @@
   converted by scripts/convert_models.sh). Loaded once per type and normalised: nose toward -z, +y up, wheels on y = 0,
   length scaled to the performance database, so every model behaves like the built-in silhouette.
 */
+import { rubberGear } from '@/components/atc/gearLook';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -84,7 +85,9 @@ function windowStrip(cabin: Cabin, lengthM: number): THREE.Mesh {
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   const mat = new THREE.ShaderMaterial({ vertexShader: WIN_VERT, fragmentShader: WIN_FRAG, uniforms: { uWin: WINDOWS, uLen: { value: lengthM } },
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    // front side only: each strip faces out of the fuselage, so the far side's is never drawn (on the Mapbox map the depth
+    // test alone cannot hide it: the 3D layer's depth slice is too coarse to tell one side of a fuselage from the other)
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide });
   const m = new THREE.Mesh(geo, mat); m.name = 'windows'; m.frustumCulled = false; m.renderOrder = 2;
   return m;
 }
@@ -159,6 +162,7 @@ function dressFleet(g: THREE.Group, key: string, callsign?: string): void {
     };
     m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material);
   });
+  rubberGear(g);   // dark matte tyres (gearLook.ts)
 }
 
 /* ── liveries ────────────────────────────────────────────────────────────────

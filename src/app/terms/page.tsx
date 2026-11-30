@@ -31,6 +31,7 @@ export default function TermsPage() {
 
       <h2>What you send us</h2>
       <p>You keep the rights to your reports and messages. You let us use them to fix and improve the game.</p>
+      <p>If you turn on <em>Give my radio calls</em>, you let us use those recordings, and what the game understood from them, to train our speech models and to publish the trained models openly. We do not publish the recordings, and we delete them as the <Link href="/privacy#training">privacy policy</Link> says. Only give recordings of your own voice.</p>
 
       <h2>No guarantee</h2>
       <p>OpenATC comes as it is. It may be down, change, lose your scores or stop, and features may come and go. As far as the law allows, we give no warranty and are not liable for loss or damage from using it. Nothing here limits rights that the law says cannot be limited, or your rights as a consumer.</p>

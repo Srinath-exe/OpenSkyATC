@@ -1,0 +1,48 @@
+/* /models: the pieces the shared story kit does not have (film hero, head-to-head bars, the pilot talking back, sound conditions). */
+.film { position: relative; min-height: 100svh; display: grid; align-items: end; overflow: hidden; }
+.film video, .film img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 11, 13, .55) 0%, rgba(11, 11, 13, .15) 35%, rgba(11, 11, 13, .7) 72%, #0b0b0d 100%); }
+.filmCopy { position: relative; z-index: 1; padding: 0 clamp(16px, 5vw, 80px) clamp(48px, 8vh, 96px); max-width: 1480px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.filmCopy p { color: rgba(243, 239, 230, .78); }
+
+.vs { display: grid; gap: 34px; margin-top: 56px; }
+.vsBlock h3 { margin: 0 0 6px; font: 600 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: rgba(243, 239, 230, .7); }
+.vsBlock > p { margin: 0 0 16px; font-size: 13.5px; color: rgba(243, 239, 230, .5); max-width: 70ch; }
+.bars { display: grid; gap: 10px; }
+.bar { display: grid; grid-template-columns: minmax(130px, 240px) 1fr 88px; align-items: center; gap: 14px; font-size: 14px; color: rgba(243, 239, 230, .7); }
+.bar small { display: block; font: 500 11px var(--mono); color: rgba(243, 239, 230, .4); margin-top: 2px; }
+.bar i { display: block; height: 14px; border-radius: 7px; background: rgba(243, 239, 230, .16); transform-origin: left; transform: scaleX(0); transition: transform 1.3s cubic-bezier(.2, .7, .2, 1) .15s; }
+.bar b { color: #f3efe6; font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+.bar.ours { color: #f3efe6; font-weight: 600; }
+.bar.ours i { background: linear-gradient(90deg, #f5933f, #ffb877); box-shadow: 0 0 24px rgba(245, 147, 63, .35); }
+.bar.ours b { color: #f5933f; }
+
+.bigvs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: 56px; }
+.bigvs > div { padding: 28px 24px; border-radius: 18px; border: 1px solid rgba(243, 239, 230, .1); background: rgba(243, 239, 230, .03); }
+.bigvs .from { font-family: var(--serif); font-size: clamp(30px, 3vw, 44px); color: rgba(243, 239, 230, .38); text-decoration: line-through; text-decoration-thickness: 2px; }
+.bigvs .to { font-family: var(--serif); font-size: clamp(46px, 5vw, 76px); line-height: 1; color: #f5933f; margin-left: 10px; }
+.bigvs p { margin: 12px 0 0; color: rgba(243, 239, 230, .62); font-size: 14.5px; }
+
+.talk { display: grid; gap: 12px; margin-top: 48px; max-width: 760px; }
+.msg { justify-self: start; max-width: 88%; padding: 14px 18px; border-radius: 18px 18px 18px 6px; background: rgba(243, 239, 230, .06); border: 1px solid rgba(243, 239, 230, .1); font-size: 15.5px; }
+.msg span { display: block; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: rgba(243, 239, 230, .45); margin-bottom: 4px; }
+.msg.me { justify-self: end; border-radius: 18px 18px 6px 18px; background: rgba(245, 147, 63, .14); border-color: rgba(245, 147, 63, .35); }
+.msg.me span { color: #f5933f; }
+
+.conds { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.conds span { padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(243, 239, 230, .14); font: 500 12.5px var(--mono); color: rgba(243, 239, 230, .75); }
+.conds span b { color: #f5933f; font-weight: 500; margin-right: 6px; }
+
+.clip { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid rgba(243, 239, 230, .1); }
+.clip video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.clip figcaption { position: absolute; left: 14px; bottom: 12px; font: 500 11.5px var(--mono); color: rgba(243, 239, 230, .8); background: rgba(0, 0, 0, .45); padding: 5px 10px; border-radius: 999px; }
+
+.say { font-family: var(--mono); font-size: clamp(15px, 1.4vw, 19px); line-height: 1.7; padding: 22px 24px; border-radius: 18px; background: #101012; border: 1px solid rgba(243, 239, 230, .1); }
+.say em { font-style: normal; color: #f5933f; }
+.say small { display: block; margin-top: 12px; font-size: 12.5px; color: rgba(243, 239, 230, .5); }
+
+@media (max-width: 640px) {
+  .bar { grid-template-columns: 110px 1fr 62px; gap: 10px; font-size: 13px; }
+  .msg { font-size: 14.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }

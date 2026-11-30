@@ -1,0 +1,90 @@
+/* /showcase (ShowcasePage.tsx): dark, like the fleet showroom. Its own scroll box: the site's body does not scroll on desktop. */
+.page { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; background: #0d0d0f; color: #f2f2f2; font-family: 'DM Sans', system-ui, sans-serif; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+
+.bar { position: fixed; z-index: 10; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; background: linear-gradient(#0d0d0f, rgba(13,13,15,0)); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; }
+.links { display: flex; align-items: center; gap: 4px; }
+.links a { color: rgba(255,255,255,.72); text-decoration: none; font-size: 13.5px; font-weight: 600; padding: 9px 13px; border-radius: 999px; }
+.links a:hover { color: #fff; background: rgba(255,255,255,.08); }
+.links a.play { background: #fff; color: #111; }
+
+/* the hero: tall, so its scroll plays one loop of the card while it stays in view */
+.hero { height: 420vh; position: relative; }
+.sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; grid-template-columns: minmax(300px, 440px) auto; justify-content: center; align-items: center; gap: clamp(32px, 6vw, 96px); padding: 64px 32px 24px; }
+.copy { display: flex; flex-direction: column; gap: 18px; }
+.eyebrow { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+.h1 { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 500; font-size: clamp(36px, 3.6vw, 56px); line-height: 1.04; letter-spacing: -.015em; text-wrap: balance; }
+.lead { margin: 0; font-size: 15.5px; line-height: 1.6; color: rgba(255,255,255,.62); max-width: 46ch; }
+.now { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.now img { height: 30px; width: auto; max-width: 90px; object-fit: contain; background: #fff; border-radius: 6px; padding: 3px 6px; }
+.now span { display: flex; flex-direction: column; font-size: 13px; color: rgba(255,255,255,.6); }
+.now b { color: #fff; font-size: 15px; }
+.ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.roll { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px 0 14px; border: 0; border-radius: 999px; background: #fff; color: #111; font: 700 14px/1 inherit; font-family: inherit; text-decoration: none; cursor: pointer; transition: transform .15s; }
+.roll:active { transform: scale(.97); }
+.roll:disabled { opacity: .5; cursor: default; }
+.deep { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; }
+.deep:hover { background: rgba(255,255,255,.08); }
+.die { color: #111; animation: roll .7s cubic-bezier(.2,.8,.2,1); }
+.pip { fill: #fff; }
+@keyframes roll { 0% { transform: rotate(0) scale(1); } 40% { transform: rotate(300deg) scale(.8); } 100% { transform: rotate(720deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .die { animation: none; } }
+
+.cardBox { height: min(80vh, 860px); aspect-ratio: .72; position: relative; }
+.card { position: absolute; inset: 0; overflow: hidden; border-radius: 8px; background: #0c0c0d; box-shadow: 0 40px 120px -24px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.04); }
+
+/* what is in the game */
+.more { position: relative; z-index: 5; background: #0d0d0f; padding: 96px clamp(20px, 5vw, 72px) 80px; max-width: 1280px; margin: 0 auto; }
+.h2 { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 500; font-size: clamp(30px, 3vw, 44px); letter-spacing: -.01em; }
+.sub { margin: 10px 0 36px; color: rgba(255,255,255,.6); font-size: 15.5px; max-width: 60ch; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.feat { display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 18px; border-radius: 14px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); color: inherit; text-decoration: none; transition: background .2s, transform .2s; }
+.feat:hover { background: rgba(255,255,255,.07); transform: translateY(-2px); }
+.shot { display: block; aspect-ratio: 16 / 9; border-radius: 9px; overflow: hidden; margin-bottom: 10px; background: #000; }
+.shot img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s; }
+.feat:hover .shot img { transform: scale(1.04); }
+.feat b { font-size: 17px; padding: 0 6px; }
+.ftext { font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.6); padding: 0 6px; }
+.feat em { font-style: normal; font-size: 13px; font-weight: 600; color: #fff; padding: 6px 6px 0; margin-top: auto; }
+.end { margin-top: 80px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding-top: 40px; border-top: 1px solid rgba(255,255,255,.08); }
+
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+}
+/* phone: the copy above, the card under it with a margin round it, the buttons under the card */
+@media (max-width: 700px) {
+  .bar { padding: 10px 14px; }
+  .links a:not(.play) { display: none; }
+  .hero { height: 380vh; }
+  .sticky { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 58px 14px 14px; }
+  .copy { gap: 10px; }
+  .eyebrow, .lead { display: none; }
+  .h1 { font-size: 28px; }
+  .now { min-height: 36px; }
+  .cardBox { flex: 1; min-height: 0; height: auto; aspect-ratio: auto; order: 2; }
+  .copy .ctas { order: 3; }
+  .copy { display: contents; }
+  .h1 { order: 0; }
+  .now { order: 1; }
+  .ctas { order: 3; }
+  .roll, .deep { height: 42px; flex: 1; justify-content: center; }
+  .grid { grid-template-columns: 1fr; }
+  .more { padding: 64px 16px 60px; }
+}
+.foot { position: relative; z-index: 5; background: #0b0b0d; }
+
+/* who made the aircraft */
+.credits { margin-top: 88px; }
+.credList { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.credList li { display: grid; grid-template-columns: 200px 1fr auto; grid-template-areas: 'what who links' 'what lic links'; gap: 4px 28px; align-items: start; padding: 18px 20px; border-radius: 14px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); }
+.credWhat { grid-area: what; font-weight: 600; font-size: 15.5px; }
+.credWho { grid-area: who; font-size: 14.5px; line-height: 1.55; color: rgba(255,255,255,.72); }
+.credLic { grid-area: lic; font-size: 12.5px; color: rgba(255,255,255,.45); }
+.credLinks { grid-area: links; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.credLinks a, .credNote a { color: #f5933f; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.credLinks a:hover, .credNote a:hover { text-decoration: underline; }
+.credNote { margin: 16px 0 0; font-size: 13px; line-height: 1.6; color: rgba(255,255,255,.45); max-width: 80ch; }
+@media (max-width: 760px) {
+  .credList li { grid-template-columns: 1fr; grid-template-areas: 'what' 'who' 'lic' 'links'; }
+  .credLinks { align-items: flex-start; flex-direction: row; flex-wrap: wrap; gap: 8px 18px; margin-top: 6px; }
+}

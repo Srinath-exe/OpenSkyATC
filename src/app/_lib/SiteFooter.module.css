@@ -1,5 +1,5 @@
 .footer { border-top: 1px solid var(--line); background: #08090a; color: var(--text-2); padding: 44px clamp(16px, 4vw, 48px) 28px; }
-.cols { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(220px, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 32px; }
+.cols { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(220px, 1.5fr) repeat(5, minmax(0, 1fr)); gap: 32px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text-1); font: 650 17px/1 var(--font); text-decoration: none; }
 .about p { margin: 14px 0 0; max-width: 30ch; font: 400 13px/1.55 var(--font); color: #9a9a9a; text-wrap: pretty; }
 .about p a { color: var(--text-1); text-underline-offset: 3px; }

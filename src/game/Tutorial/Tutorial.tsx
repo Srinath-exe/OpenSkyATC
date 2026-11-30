@@ -190,8 +190,8 @@ export function useTutorBoot(ready: boolean, tab: Tab) {
   return { layer, replayIntro: () => setIntro('gate') }
 }
 
-/** Which recogniser hears the player, on the card: the server one is the one tuned for ATC; on-device and the browser's
- *  hear aviation words much worse, so when one of those is on the card says so and offers the switch back. */
+/** Which recogniser hears the player, on the card: ATC-ASR (server or on-device, the same model) is the one tuned for ATC; the browser's
+ *  hears aviation words much worse, so when it is on the card says so and offers the switch back. */
 function SpeechEngine() {
   const { engine } = useVoicePrefs()
   if (engine === 'server' || engine === 'native') return <div className={s.engine} data-ok="true">Speech: ATC-ASR, server</div>

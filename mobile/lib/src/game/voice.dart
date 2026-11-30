@@ -2,6 +2,7 @@
 // toward the callsigns on frequency; and the pilots' voices back through the phone's text-to-speech.
 
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -28,6 +29,11 @@ class Voice {
   final _partials = StreamController<String>.broadcast();
   StreamSubscription<String>? _sub;
   bool _open = false;
+
+  final BytesBuilder _rec = BytesBuilder();
+
+  /// The last call's audio (16 kHz mono 16-bit PCM), once released.
+  Uint8List? lastPcm;
 
   Stream<String> get partials => _partials.stream;
   bool get available => _stt != null;
@@ -57,7 +63,12 @@ class Voice {
     stt.begin(buildHotwords(spoken: hints));
     await _sub?.cancel();
     _sub = stt.partials.listen(_partials.add);
-    await _mic.open(stt.feed);
+    _rec.clear();
+    lastPcm = null;
+    await _mic.open((pcm) {
+      if (_rec.length < 20 * 16000 * 2) _rec.add(pcm);   // the call itself, for a player who gives their calls (net/donate.dart)
+      stt.feed(pcm);
+    });
     _open = true;
     state = VoiceState.listening;
     return true;
@@ -78,6 +89,7 @@ class Voice {
       } finally {
         micClosed?.call();
       }
+      lastPcm = _rec.takeBytes();
       final SttResult r = await stt.finish();
       return r.text.trim();
     } catch (e) {

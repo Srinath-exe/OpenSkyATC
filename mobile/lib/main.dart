@@ -8,6 +8,7 @@
 //
 // Build-time settings: --dart-define=MAPBOX_TOKEN=pk... (required for the map), APP_VERSION.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -23,7 +24,10 @@ import 'src/game/game_screen.dart';
 import 'src/models/downloader.dart';
 import 'src/models/manifest.dart';
 import 'src/models/updates.dart';
+import 'src/net/donate.dart';
+import 'src/net/report.dart';
 import 'src/ui/about_screen.dart';
+import 'src/ui/report_sheet.dart' show kShotKey;
 import 'src/ui/landing_screen.dart';
 import 'src/ui/model_screen.dart';
 import 'src/ui/model_update_sheet.dart';
@@ -34,6 +38,17 @@ const String kMapboxToken = String.fromEnvironment('MAPBOX_TOKEN');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // crashes go to the site's crash log (/api/report), each distinct one once per run
+  final shown = FlutterError.onError;
+  FlutterError.onError = (d) {
+    shown?.call(d);
+    if (!d.silent) Reports.I.crash(d.exception, d.stack, where: d.library ?? 'flutter');
+  };
+  WidgetsBinding.instance.platformDispatcher.onError = (e, st) {
+    Reports.I.crash(e, st, where: 'async');
+    return false;
+  };
+  unawaited(Donations.I.load());
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   MapboxOptions.setAccessToken(kMapboxToken);
@@ -63,7 +78,7 @@ class OpenAtcApp extends StatelessWidget {
       title: 'OpenATC',
       debugShowCheckedModeBanner: false,
       theme: atcTheme(),
-      builder: (context, child) => TapSounds(child: child!),   // every button clicks
+      builder: (context, child) => RepaintBoundary(key: kShotKey, child: TapSounds(child: child!)),   // every button clicks; a report can take a picture of it
       home: _Flow(updates: updates, downloader: downloader, fleet: fleet, config: config),
     );
   }

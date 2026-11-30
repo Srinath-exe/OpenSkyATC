@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../story/story.dart';
 import 'logo_mark.dart';
+import 'report_sheet.dart';
 import 'theme.dart';
 
 const kSite = 'https://openatc.aeon-labs.site';
@@ -61,6 +63,7 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget page(String title, StoryPage p) => _Tap(onTap: () => openStory(context, p), child: Row(children: [Expanded(child: Text(title, style: AtcType.body.copyWith(fontWeight: FontWeight.w700))), const Icon(Icons.chevron_right_rounded, size: 20, color: AtcColors.muted)]));
     Widget link(String title, String url, {IconData icon = Icons.open_in_new_rounded}) => _Tap(onTap: () => openLink(context, url), child: Row(children: [Expanded(child: Text(title, style: AtcType.body.copyWith(fontWeight: FontWeight.w700))), Icon(icon, size: 18, color: AtcColors.muted)]));
     return Scaffold(
       appBar: AppBar(backgroundColor: AtcColors.bg, surfaceTintColor: Colors.transparent, title: const Text('About', style: AtcType.title)),
@@ -82,9 +85,15 @@ class AboutScreen extends StatelessWidget {
           const SizedBox(height: 10),
           link('Privacy', '$kSite/privacy'),
           link('Terms', '$kSite/terms'),
-          link('Contact and bug reports', '$kSite/contact'),
+          _Tap(onTap: () => showReport(context, screen: 'about'), child: Row(children: [Expanded(child: Text('Report a problem', style: AtcType.body.copyWith(fontWeight: FontWeight.w700))), const Icon(Icons.flag_outlined, size: 18, color: AtcColors.muted)])),
+          link('Contact', '$kSite/contact'),
           link('Questions and answers', '$kSite/about'),
           link('Source on GitHub', 'https://github.com/Srinath-exe/OpenSkyATC'),
+          const SizedBox(height: 24),
+          const _Head('Inside'),
+          page('The game', StoryPage.game),
+          page('The models', StoryPage.models),
+          page('The fleet', StoryPage.fleet),
           const SizedBox(height: 24),
           const _Head('Made by Srinath H'),
           const Text('Open source: the code is MIT. Follow for what comes next.', style: AtcType.body),

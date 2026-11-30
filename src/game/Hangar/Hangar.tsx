@@ -8,6 +8,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { FLEET_V, fleetTexAlpha, fleetTexUrl } from '@/components/atc/WorldMap/fleet'
 import { applyLights, cabinWindowMask, lightsForPhase, planToOn, forwardOf, type AircraftFrame, lightMaterial, makeBeam, makeCabin, makeLights, measureAircraft, setLightPositions, type LightsOn } from '@/components/atc/aircraftLights'
 import s from './Hangar.module.css'
+import { rubberGear } from '@/components/atc/gearLook'
 
 type TimeOfDay = 'day' | 'evening' | 'night'
 /** Light rigs per time of day: sky / ground fill, the key light (sun or moon), rim, exposure, backdrop, light size. */
@@ -321,7 +322,7 @@ function Viewer({ model, livery, onLoading, time, lights, surface }: { model: Mo
         const holder = new THREE.Group(); holder.add(g); scene.add(holder); current = holder
         const { spec, frame } = measureAircraft(holder); setLightPositions(lightPts, spec); holder.add(lightPts); lit = true
         frameCur = frame; glbCur = m.glb; cargoModel = /freight|cargo/i.test(`${m.description} ${m.type}`) || /F$/.test(m.glb.split('/')[0].replace(/\.glb$/i, '')) || /\/\w*F\b/.test(m.glb)
-        paint(l)
+        paint(l); rubberGear(g)
         if (cabin) { cabin.removeFromParent(); cabin.geometry.dispose() }
         cabin = makeCabin(frame); holder.add(cabin)
         // aim each lamp: landing lights straight ahead and slightly down (meet the ground ~5 lengths out), the taxi light

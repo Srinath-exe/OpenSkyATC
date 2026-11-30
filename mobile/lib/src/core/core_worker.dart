@@ -7,6 +7,7 @@
 //                   a call that changes the game is followed at once by fresh panels.
 
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:isolate';
 import 'dart:typed_data';
 
@@ -52,10 +53,13 @@ class CoreBoot {
 class CoreWorker {
   CoreWorker._(this._isolate, this._send, this._rx, this.boot);
 
+  /// The web build: no isolates, so the same loop runs on the main thread behind an in-memory channel.
+  static const bool _inline = kIsWeb;
+
   Isolate? _s1;
-  final Isolate _isolate;
-  final SendPort _send;
-  final ReceivePort _rx;
+  final Isolate? _isolate;
+  final void Function(Object?) _send;
+  final void Function() _rx;
   final CoreBoot boot;
   final _events = StreamController<CoreEvent>.broadcast();
   final Map<int, Completer<Object?>> _pending = {};
@@ -72,13 +76,13 @@ class CoreWorker {
     S1Files? s1,
     bool course = false,
   }) async {
-    final rx = ReceivePort();
-    final iso = await Isolate.spawn(_main, rx.sendPort, debugName: 'atc-core');
-    final first = Completer<SendPort>();
+    final first = Completer<void Function(Object?)>();
     final booted = Completer<Object?>();
     late CoreWorker w;
-    rx.listen((m) {
+    void onMsg(Object? m) {
       if (m is SendPort) {
+        first.complete(m.send);
+      } else if (m is void Function(Object?)) {
         first.complete(m);
       } else if (m is List && m.first == 'booted') {
         booted.complete(m[1]);
@@ -87,11 +91,25 @@ class CoreWorker {
       } else if (booted.isCompleted) {
         w._onMessage(m);
       }
-    });
+    }
+    Isolate? iso;
+    void Function() close;
+    if (_inline) {
+      final toCore = StreamController<Object?>(), fromCore = StreamController<Object?>();
+      fromCore.stream.listen(onMsg);
+      unawaited(_main(fromCore.add, toCore.stream));
+      onMsg(toCore.add);
+      close = () { toCore.add(['stop']); unawaited(fromCore.close()); };
+    } else {
+      final rx = ReceivePort();
+      rx.listen(onMsg);
+      iso = await Isolate.spawn(_isoMain, rx.sendPort, debugName: 'atc-core');
+      close = rx.close;
+    }
     final send = await first.future;
-    send.send(['init', coreJs, files, storage, bootArgs, course, if (s1 != null) ...[s1.url, s1.meta, s1.bin, s1.gate]]);
+    send(['init', coreJs, files, storage, bootArgs, course, if (s1 != null && !_inline) ...[s1.url, s1.meta, s1.bin, s1.gate]]);
     final b = await booted.future as Map;
-    w = CoreWorker._(iso, send, rx, CoreBoot(airport: (b['airport'] as Map).cast<String, dynamic>(), radarScene: (b['radar'] as Map?)?.cast<String, dynamic>(), settings: (b['settings'] as Map).cast<String, dynamic>()));
+    w = CoreWorker._(iso, send, close, CoreBoot(airport: (b['airport'] as Map).cast<String, dynamic>(), radarScene: (b['radar'] as Map?)?.cast<String, dynamic>(), settings: (b['settings'] as Map).cast<String, dynamic>()));
     return w;
   }
 
@@ -124,12 +142,12 @@ class CoreWorker {
     final id = ++_seq;
     final c = Completer<Object?>();
     _pending[id] = c;
-    _send.send(['call', id, method, args]);
+    _send(['call', id, method, args]);
     return c.future.then((v) => v as T?);
   }
 
-  void setRadar(bool on) => _send.send(['radar', on]);
-  void setRunning(bool on) => _send.send(['run', on]);
+  void setRadar(bool on) => _send(['radar', on]);
+  void setRunning(bool on) => _send(['run', on]);
 
   /// Stop the isolate (the game's storage was saved on its last periodic save or when the app went to the background).
   void dispose() {
@@ -139,18 +157,25 @@ class CoreWorker {
       c.completeError('core stopped');
     }
     _pending.clear();
-    _isolate.kill(priority: Isolate.immediate);
+    _isolate?.kill(priority: Isolate.immediate);
     _s1?.kill(priority: Isolate.immediate);
-    _rx.close();
+    _rx();
     unawaited(_events.close());
   }
 }
 
 // ── the isolate ──────────────────────────────────────────────────────────────
 
-Future<void> _main(SendPort out) async {
+Future<void> _isoMain(SendPort out) async {
   final rx = ReceivePort();
   out.send(rx.sendPort);
+  await _main(out.send, rx);
+}
+
+/// The core's loop; `send` answers the app, `inbox` brings its calls (an isolate's ports, or a channel on the web).
+Future<void> _main(void Function(Object?) send, Stream<Object?> inbox) async {
+  final out = _Out(send);
+  StreamSubscription<Object?>? sub;
   AtcCore? core;
   var course = false, radar = false, running = true;
   S1Worker? s1;
@@ -257,7 +282,7 @@ Future<void> _main(SendPort out) async {
     return null;
   }
 
-  rx.listen((m) async {
+  sub = inbox.listen((m) async {
     if (m is! List) return;
     switch (m.first) {
       case 'init':
@@ -347,7 +372,12 @@ Future<void> _main(SendPort out) async {
         c?.dispose();
         core = null;
         s1?.dispose();
-        rx.close();
+        unawaited(sub?.cancel());
     }
   });
+}
+
+class _Out {
+  _Out(this.send);
+  final void Function(Object?) send;
 }

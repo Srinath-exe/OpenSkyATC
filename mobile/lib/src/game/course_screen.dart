@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../ui/theme.dart';
-import 'airport_map.dart';
+import 'airport_map_view.dart';
 import 'fleet.dart';
 import 'game_controller.dart';
 import 'game_screen.dart' show CallStrip, Glass, RadioBar, showTypeSheet;

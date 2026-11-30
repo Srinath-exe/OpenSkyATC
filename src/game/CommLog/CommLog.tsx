@@ -9,22 +9,25 @@ import styles from './CommLog.module.css'
 import { Segmented, ScrollArea, Input, Menu, IconButton, Icon, Kbd, Tooltip, cx, usePrefersReducedMotion } from '@/design'
 import type { MenuOption } from '@/design'
 import type { RadioLine, Position } from '../hooks/useSimSelector'
+import { aiName } from '@/components/atc/simStore'
 import { sim, useSim, formatMmSs } from '../hooks/useSimSelector'
 import { useShell } from '../shellContext'
 import { usePersistedState } from '../hooks/usePersistedState'
 import { LS, readJson, writeJson, EV_VOICE_ENGINE } from '../persist'
-import { isSilent, fromEngine } from '@/lib/sim/dispatch'
-import { parseCommand } from '@/lib/sim/commands'
+import { isSilent, fromEngine, spokenLine } from '@/lib/sim/dispatch'
+import { parseCommand, tokenize, resolveCallsign } from '@/lib/sim/commands'
 import { applyFix, explainCall, type Fault } from '@/lib/sim/explain'
 import { describe } from '@/lib/sim/commandAst'
-import { createBrowserRecognizer, createLocalRecognizer, browserSpeechAvailable, localSpeechAvailable, DEFAULT_VOICE_ENGINE, createNativeRecognizer, nativeSpeechAvailable, defaultAccent } from '@/lib/voice/recognizer'
+import { createBrowserRecognizer, createLocalRecognizer, browserSpeechAvailable, localSpeechAvailable, createNativeRecognizer, nativeSpeechAvailable, defaultAccent } from '@/lib/voice/recognizer'
 import type { Recognizer, VoiceEngine } from '@/lib/voice/recognizer'
 import { createServerRecognizer, serverSpeechAvailable, withServerSecondOpinion, better } from '@/lib/voice/asr-server'
 import { diagKey, noteAttempt, saveAttempt } from '@/lib/voice/asr-diag'
 import { understandHeard, biasNames } from '@/lib/voice/asr-nbest'
 import { L1Client } from '@/lib/voice/l1'
+import { autoSpeechOnDevice, defaultVoiceEngine } from '@/lib/models/manager'
 import { voiceContext, positionOf } from '@/lib/voice/context'
 import { liveRead, liveRoute } from '@/lib/voice/live'
+import { donateCall, donating } from '@/lib/voice/donate'
 import { setLiveCall } from '@/game/TaxiMap/feed'
 import { sendCue, TUTOR_EVENT } from '@/components/atc/WorldMap/tutor'
 import type { Position as FreqPosition } from '@/lib/sim/types'
@@ -132,7 +135,7 @@ const LogLine = React.memo(function LogLine({ line, now, animate, undoable, repe
       data-selected={selected}
     >
       <span className={styles.time}>{formatMmSs(line.at)}</span>
-      <span className={styles.who}>{line.aiPos ? `AI·${line.aiPos}` : line.who}</span>
+      <span className={styles.who}>{line.aiPos ? aiName(line.aiPos) : line.who}</span>
       <span className={styles.text} data-testid="radio-text"><TypedText text={line.text} animate={animate} />{line.status === 'undone' ? <span className={styles.superseded}> · disregarded</span> : null}</span>
       <span className={styles.chips}>
         {undoable ? <UndoChip line={line} /> : null}
@@ -343,7 +346,10 @@ export function CommLog() {
       // a new accent: the browser recogniser is made again with it on the next push-to-talk
       const a = readJson<string>(LS.voiceAccent, defaultAccent()); if (a !== accent) { accent = a; delete recs.current.browser }
       // inside the phone app (mobile/) the app's own on-device recogniser is the default
-      const want = readJson<VoiceEngine>(LS.voiceEngine, nativeSpeechAvailable() ? 'native' : DEFAULT_VOICE_ENGINE)
+      // in a browser, on this device by default: the server hears the calls until the speech model has downloaded
+      const picked = readJson<VoiceEngine | null>(LS.voiceEngine, null)
+      if (!picked && !nativeSpeechAvailable() && localSpeechAvailable()) autoSpeechOnDevice()
+      const want = picked ?? (nativeSpeechAvailable() ? 'native' : defaultVoiceEngine())
       const avail: Partial<Record<VoiceEngine, boolean>> = { native: nativeSpeechAvailable(), server: serverSpeechAvailable(), browser: browserSpeechAvailable(), local: localSpeechAvailable() }
       engineRef.current = avail[want] ? want : (['native', 'server', 'browser', 'local'] as VoiceEngine[]).find((x) => avail[x]) ?? 'browser'
       setVoiceAvail(Object.values(avail).some(Boolean))
@@ -405,6 +411,8 @@ export function CommLog() {
             // only with the gold-set key in this browser
             const kindNow = rec.kind === 'local' ? 'local' : rec.kind === 'native' ? 'native' : rec.kind === 'server' ? 'server' : 'browser'
             noteAttempt({ page: 'game', engine: engineRef.current, transcripts: { [kindNow]: alts, ...(serverAlts.length ? { server: serverAlts } : {}) }, heard: u?.heard, line: u?.line, ok: u?.ok, sayAgain: u?.sayAgain, error: u?.error ?? null, confidence: u?.confidence ?? null })
+            // the player gives this call to train the speech model (Settings > Voice; off unless they turned it on)
+            if (donating()) void rec.lastAudio?.().then((a) => donateCall(a, { engine: kindNow, icao: sim.engine?.air.icao, heard: u?.heard, line: u?.line, ok: u?.ok, sayAgain: u?.sayAgain, confidence: u?.confidence ?? null })).catch(() => undefined)
             if (diagKey()) {
               const kind = rec.kind === 'local' ? 'local' : rec.kind === 'native' ? 'native' : rec.kind === 'server' ? 'server' : 'browser'
               void rec.lastAudio?.().then((a) => saveAttempt(a, {
@@ -414,10 +422,24 @@ export function CommLog() {
               })).catch(() => undefined)
             }
             if (!u) return
+            // the answer to a crew's "confirm ...?": "affirm" / "correct" flies what they held, "negative" drops it
+            const ans = sim.answerConfirm(u.transcript || alts[0] || '')
+            if (ans !== null) { if (ans) sendRef.current(ans); return }
             if (u.ok) { sendRef.current(u.line); return }
             focus(u.line)
+            // the crew answers a call the voice chain could not take, as a pilot would: "say again", or, when it could be
+            // read more than one way, "confirm ...?" with the reading (held for the controller's "affirm")
+            const eng = sim.engine
+            if (eng) {
+              const known = (cs: string | undefined) => (cs && eng.aircraft.some((x) => x.callsign === cs) ? cs : null)
+              let cs = known(u.line?.split(' ')[0])
+              if (!cs && u.transcript) { try { cs = known(resolveCallsign(tokenize(u.transcript), 0, pctx).callsign ?? undefined) } catch { cs = null } }
+              const tel = cs ? eng.telephony(cs) : ''
+              const said = !u.sayAgain && u.source === 'L1' && cs && u.line ? spokenLine(eng, u.line) : null
+              if (said && cs) sim.pilotAsk(cs, `Confirm ${said.replace(/^[^,]*,\s*/, '')}, ${tel}?`, u.line)
+              else sim.pilotAsk(cs, cs ? `${tel}, say again` : 'Station calling, say again')
+            }
             setError({ text: u.source === 'L1' ? (u.error ?? 'Not understood') : `Heard “${u.transcript}”: ${u.error}`, token: null, faults: why(u.line || u.transcript, { reason: u.error }), heard: u.transcript })
-            setShakeKey((k) => k + 1)
           })
       })
     }
@@ -486,7 +508,7 @@ export function CommLog() {
         <Segmented ariaLabel="Frequency filter" small value={filter} onChange={(id) => setFilter(id as Filter)} items={FILTERS.map((f) => ({ id: f.id, label: f.label, testId: `log-filter-${f.id}` }))} testId="log-filter" />
         {collapsed && last ? (
           <span className={styles.lastLine} data-testid="log-last-line">
-            <span className={styles.who} data-who={last.who}>{last.aiPos ? `AI·${last.aiPos}` : last.who}</span>
+            <span className={styles.who} data-who={last.who}>{last.aiPos ? aiName(last.aiPos) : last.who}</span>
             <span className={styles.text}>{last.callsign ? `${last.callsign} · ` : ''}{last.text}</span>
           </span>
         ) : <span className={styles.headerSpacer} />}

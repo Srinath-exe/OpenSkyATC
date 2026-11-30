@@ -31,35 +31,34 @@
    ]
   },
   "stt": {
-   "version": "2026-11-11",
-   "aliases": [
-    "v1"
-   ],
+   "version": "2026-11-28",
+   "aliases": [],
    "title": "Speech model",
    "what": "Hears your voice",
    "notes": [
+    "Hears real radio better: static, dropouts, fast and accented speech",
     "Trained on air traffic control radio"
    ],
-   "dir": "/models/stt/parakeet-110m-atc-v1",
-   "bytes": 136490214,
+   "dir": "/models/stt/parakeet-110m-atc-v2",
+   "bytes": 136490213,
    "files": [
     {
      "name": "encoder.int8.onnx",
      "role": "encoder",
-     "size": 131112998,
-     "sha256": "8bb2341a4b42383f1d0ca9cb3f736da5cff6be35b71f1a2c37e365ea9a8329ab"
+     "size": 131112997,
+     "sha256": "9e1a1544ae8ac8798600734071435dcec16bd8a9c32ebf51fb0d81cc6a596d9a"
     },
     {
      "name": "decoder.int8.onnx",
      "role": "decoder",
      "size": 3955863,
-     "sha256": "7b2efacf70318c51e0024a6a229a63d5b901ee6c8643794d158109122d10ae9e"
+     "sha256": "51ba8a1becaea2dee127529072ef2d858f081f469b9e537b9f40602cc2cee030"
     },
     {
      "name": "joiner.int8.onnx",
      "role": "joiner",
      "size": 1411400,
-     "sha256": "fce43322868e78bbebb1db0ebbe6617e0dbdc907bcba4af357edf0a625ee12d6"
+     "sha256": "ea053834f4bab1e182831ce367cc0c1550f0804f47c90969f2c02d49e8f5ed7b"
     },
     {
      "name": "tokens.txt",
@@ -69,15 +68,15 @@
     }
    ],
    "phone": {
-    "id": "parakeet-110m-atc-v1",
-    "name": "Parakeet TDT 110M, fine-tuned for ATC",
+    "id": "parakeet-110m-atc-v2",
+    "name": "Parakeet TDT 110M, fine-tuned for ATC (round 3)",
     "kind": "nemoTransducer",
     "sampleRate": 16000,
     "hotwords": false,
     "modelType": "",
     "license": "CC-BY-NC-SA-4.0 (training data includes UWB-ATCC and ATCOSIM)",
     "source": "ml/stt/train_parakeet.py",
-    "notes": "offline NeMo transducer, greedy; fine-tuned on 133 h of ATC speech (ml/gpu/remote/stt_edge.sh); owner recordings 0.6 % WER, coverage test 0.8 %; files hosted at openatc.aeon-labs.site/models/stt/parakeet-110m-atc-v1"
+    "notes": "offline NeMo transducer, greedy; round 3 (2026-11-28, ml/gpu/remote/stt_round3.sh): v1 continued on 190 h (round 2 + 57 h of real-world radio and hard ground lines, accented and fast voices, VHF static, dropouts, stepped-on calls); int8 WER vs v1: ATCO2 24.3->23.4 %, UWB 18.9->17.8 %, ATCOSIM 2.7->2.3 %, owner 0.62 % both; files hosted at openatc.aeon-labs.site/models/stt/parakeet-110m-atc-v2"
    }
   }
  }

@@ -11,7 +11,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter_js/flutter_js.dart';
+import 'js_rt.dart';
 
 import 'models.dart';
 
@@ -24,12 +24,12 @@ class AtcCoreError implements Exception {
 
 class AtcCore {
   AtcCore._(this._rt);
-  final JavascriptRuntime _rt;
+  final JsRt _rt;
   bool _disposed = false;
 
   /// Load the core script and the airport files it may ask for (`path` -> text, e.g. '/maps/osm/KSFO.geojson').
   static AtcCore create({required String coreJs, required Map<String, String> files, String? storage}) {
-    final rt = getJavascriptRuntime(xhr: false);
+    final rt = JsRt.create();
     final c = AtcCore._(rt);
     c._eval(coreJs, source: 'core.js');
     for (final e in files.entries) {
@@ -41,9 +41,11 @@ class AtcCore {
 
   String _eval(String code, {String? source}) {
     if (_disposed) throw AtcCoreError('disposed');
-    final r = _rt.evaluate(code, sourceUrl: source);
-    if (r.isError) throw AtcCoreError(r.stringResult);
-    return r.stringResult;
+    try {
+      return _rt.eval(code, source: source);
+    } on JsRtError catch (e) {
+      throw AtcCoreError(e.message);
+    }
   }
 
   Map<String, dynamic> _json(String code) => jsonDecode(_eval(code)) as Map<String, dynamic>;
@@ -51,7 +53,7 @@ class AtcCore {
   /// Run the engine's pending promise jobs (the store's load and the voice chain are async).
   void _drain() {
     for (var i = 0; i < 10000; i++) {
-      if (_rt.executePendingJob() <= 0) break;
+      if (_rt.pump() <= 0) break;
     }
   }
 

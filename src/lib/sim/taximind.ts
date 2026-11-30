@@ -27,6 +27,8 @@ export const TAXI_CONST = {
   longer: 1.8, longerM: 1200,
   /** The same wish is not repeated to the controller within this, s. */
   repeatS: 240,
+  /** "Via L or B?": the second way out is at most this much longer than the first. */
+  whichRatio: 1.25,
   /** A route offered instead may be this much longer than the crew's shortest way. */
   offerMax: 3,
 } as const;
@@ -107,7 +109,7 @@ export class TaxiMind {
     const unknown = t.via.map(up).find(v => !e.air.taxiwayNodes.has(v));
     if (unknown) { const w = this.ownWay(e, a, t); return cannot('taxi_unknown', `we don't see a taxiway ${spokenTaxiway(unknown)} on the chart${way(w)}`, w?.names.length ? w.ast : null); }
     if (t.holdShortOf?.kind === 'taxiway' && !e.air.taxiwayNodes.has(up(t.holdShortOf.taxiway))) return cannot('taxi_unknown', `we don't see a taxiway ${spokenTaxiway(t.holdShortOf.taxiway)} on the chart, say again the hold short point`, null);
-    if (!t.via.length) return null;                     // "taxi to 28R": the crew picks its own way
+    if (!t.via.length) return this.whichWay(e, a, t, rather);   // "taxi to 28R": the crew picks its own way, or asks which
     // 3. it does not connect
     const p = e.taxiPlan(a, t.dest, t.via);
     if ('code' in p) {
@@ -144,6 +146,21 @@ export class TaxiMind {
       return rather('taxi_long', `that's the long way round for us, any chance of ${spoken(useful.names)}`, useful.ast);
     }
     return null;
+  }
+
+  /** "Taxi to 28R" with no route, to a crew new to the airport, when two ways out are about as long: "do we go via L or B?".
+   *  The offer is the shorter one; "approved" takes it, a route ("via B") replaces it, "negative" leaves the crew to pick. */
+  private whichWay(e: SimEngine, a: AircraftState, t: TaxiAst, rather: (rule: PilotQuery['rule'], q: string, offer: CommandAST | null) => TaxiDoubt): TaxiDoubt | null {
+    const settings = e.settings as { personas?: boolean }; const kind = personaOf(a.callsign).kind;
+    if (!settings.personas || !['visitor', 'student'].includes(kind) || t.dest.kind !== 'runway') return null;
+    const own = this.ownWay(e, a, t); if (!own || own.names.length < 1) return null;
+    const start = new Set(own.ids.slice(0, 2));
+    const avoid = new Set((e.air.taxiwayNodes.get(own.names[0]) ?? []).filter(n => !start.has(n)));
+    const other = avoid.size ? this.ownWay(e, a, t, avoid) : null;
+    if (!other || !other.names.length || other.names[0] === own.names[0] || other.m > own.m * TAXI_CONST.whichRatio) return null;
+    if (!this.once(e, `which:${a.id}`, Infinity)) return null;
+    const [x, y] = [spokenTaxiway(own.names[0]), spokenTaxiway(other.names[0])];
+    return rather('taxi_which', this.pick(a, 'which', [`do we go via ${x} or ${y}`, `confirm the route, ${x} or ${y}`, `which way, ${x} or ${y}, we'd take ${x}`]), own.ast);
   }
 
   /** The first part of a long clearance, up to a taxiway the route meets about half way. */

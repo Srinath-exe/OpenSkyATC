@@ -15,7 +15,7 @@ const FAQ: Array<[string, string]> = [
   ['Do I have to talk?', 'No. Hold Space and speak, or type the same call, or click the one on the card.'],
   ['Is it live traffic?', 'No. The airports are real, the flights are made up by the game.'],
   ['Which airports can I play?', 'San Francisco (SFO), New York JFK, Paris Charles de Gaulle, Dubai, Singapore Changi and Tokyo Haneda.'],
-  ['Where does my voice go?', 'To our server while you speak, where it is turned into text and not kept; or nowhere, if you download the model to your device.'],
+  ['Where does my voice go?', 'Nowhere, once the speech model is on your device: it downloads by itself in the background the first time you play, and after that your voice is turned into text on your device. Until then (or if you pick the server in Settings) it goes to our server while you speak, is turned into text and not kept. If you choose to give your calls to train the speech model (Settings, Voice; off unless you turn it on), they are kept until a training run has used them, 90 days at most.'],
   ['Can I use it to train for the real thing?', 'No. It is a game: procedures are simplified and can be wrong.'],
 ];
 

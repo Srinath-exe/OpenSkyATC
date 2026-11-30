@@ -71,7 +71,7 @@ export default function HomePage() {
     const read = () => { const q = new URLSearchParams(window.location.search).get('icao')?.toUpperCase() ?? ''; const ok = LISTED_AIRPORTS.some((x) => x.icao === q); setIcao(ok ? q : null); if (!ok) setFlown(false); };
     read(); window.addEventListener('popstate', read); return () => window.removeEventListener('popstate', read);
   }, [single]);
-  const pickAirport = (next: string | null) => { window.history.pushState(null, '', next ? `/start?icao=${next}` : '/start'); setFlown(!!next); setIcao(next); };
+  const pickAirport = (next: string | null) => { const seat = new URLSearchParams(window.location.search).get('seat'); const sq = seat && /^(ground|tower|approach)$/.test(seat) ? `seat=${seat}` : ''; window.history.pushState(null, '', next ? `/start?icao=${next}${sq ? '&' + sq : ''}` : `/start${sq ? '?' + sq : ''}`); setFlown(!!next); setIcao(next); };
   const running = useSessionRunning();
   const highScore = useHighScore();
   const [ready, setReady] = React.useState(false);
@@ -174,6 +174,8 @@ function Detail({ airport, onBack }: { airport: AirportMeta; onBack: (() => void
     const air = sectorAi(settings, 'airfield'), app = sectorAi(settings, 'approach');
     return air && !app ? 'approach' : 'airfield';
   });
+  // from the landing's seat cards: /start?seat=ground|tower|approach picks the seat
+  React.useEffect(() => { const q = new URLSearchParams(window.location.search).get('seat'); if (q === 'approach') setRole('approach'); else if (q === 'ground' || q === 'tower') setRole('airfield') }, [])
   const position: Position = role === 'approach' ? 'approach' : 'tower';
   const [difficulty, setDifficulty] = React.useState<Difficulty>(settings.difficulty);
   const [seed, setSeed] = React.useState('');

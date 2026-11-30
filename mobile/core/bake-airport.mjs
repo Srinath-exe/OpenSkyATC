@@ -38,5 +38,7 @@ console.log(`${out} ${(fs.statSync(out).size / 1024).toFixed(0)} KB`)
 // the airport list's little map: the web draws the runways from its manifest, the app takes them from the file
 const pickFile = path.join(root, `mobile/assets/airports/${icao}.pick.json`), pick = JSON.parse(fs.readFileSync(pickFile, 'utf8'))
 const kx = 111320 * Math.cos(pick.lat0 * Math.PI / 180), xy = (p) => [Math.round((p.lng - pick.lng0) * kx), Math.round((pick.lat0 - p.lat) * 110540)]
-pick.rw = JSON.parse(fs.readFileSync(out, 'utf8')).runways.map((r) => r.ends.slice(0, 2).flatMap(xy))
+const rws = JSON.parse(fs.readFileSync(out, 'utf8')).runways
+pick.rw = rws.map((r) => r.ends.slice(0, 2).flatMap(xy))
+pick.rwn = rws.map((r) => r.ends.slice(0, 2).map((e) => e.name))   // the numbers at each end, as the web's list draws them
 fs.writeFileSync(pickFile, JSON.stringify(pick))

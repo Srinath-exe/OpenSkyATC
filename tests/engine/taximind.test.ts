@@ -137,3 +137,29 @@ test('approving an offer is a complete clearance: no penalty for a runway on the
   }
   assert.ok(n >= 3, `${n} offers approved`);
 });
+
+test('"taxi to 28R" with no route: a crew new here asks "via X or Y"; approved = its way, a route = that route, negative = its own pick', () => {
+  const e0 = makeEngine('KSFO', { ends: ['28L', '28R'] }); (e0.settings as { personas?: boolean }).personas = true;
+  const cs = csOf('visitor'); let spot: string | null = null, asked = 0, tried = 0;
+  for (const tw of e0.air.taxiwayNodes.keys()) {
+    const e = makeEngine('KSFO', { ends: ['28L', '28R'] }); (e.settings as { personas?: boolean }).personas = true;
+    const a = onTaxiway(e, cs, 'B738', tw); tried++;
+    const d = taxiMindOf(e).check(e, a, makeAst('taxi', cs, { dest: { kind: 'runway', runway: '28R', intersection: null }, via: [], auto: true }));
+    if (d?.rule === 'taxi_which') { asked++; spot ??= tw; assert.match(d.question, / or /); assert.equal(d.hard, false); assert.ok(d.offer); }
+    if (tried > 40) break;
+  }
+  assert.ok(spot, 'some spot at SFO has two ways out'); console.log(`  asked at ${asked} of ${tried} spots`);
+  for (const answer of ['approved', 'negative', 'route'] as const) {
+    const e = makeEngine('KSFO', { ends: ['28L', '28R'] }); (e.settings as { personas?: boolean }).personas = true;
+    const a = onTaxiway(e, cs, 'B738', spot!);
+    const q = text(e, `${cs} taxi to runway 28R`); assert.equal(q.code, 'queried', JSON.stringify(q)); assert.match(q.readback, / or /);
+    const open = ledgerOf(e).pending(cs, e.time)!; assert.equal(open.rule, 'taxi_which');
+    const alt = q.readback.match(/via (\S+) or (\S+)|route, (\S+) or (\S+)|way, (\S+) or (\S+),/);
+    const r = text(e, answer === 'route' ? `${cs} taxi to runway 28R via ${(open.offer as { via: string[] }).via.join(' ')}` : `${cs} ${answer}`);
+    assert.equal(r.ok, true, `${answer}: ${JSON.stringify(r)} ${alt}`); run(e, 12); assert.ok(a.path, `${answer}: taxiing`);
+    assert.equal(ledgerOf(e).pending(cs, e.time), null, `${answer}: question closed`);
+  }
+  const e = makeEngine('KSFO', { ends: ['28L', '28R'] }); (e.settings as { personas?: boolean }).personas = true;
+  const a = onTaxiway(e, csOf('captain'), 'B738', spot!);
+  assert.equal(taxiMindOf(e).check(e, a, makeAst('taxi', a.callsign, { dest: { kind: 'runway', runway: '28R', intersection: null }, via: [], auto: true })), null, 'a captain picks a way without asking');
+});

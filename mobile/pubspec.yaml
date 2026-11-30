@@ -86,12 +86,20 @@ flutter:
         - asset: assets/fonts/DMMono-Regular.ttf
         - asset: assets/fonts/DMMono-Medium.ttf
           weight: 500
+    # the story pages' headlines, as on the site (SIL Open Font License)
+    - family: PlayfairDisplay
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay.ttf
+        - asset: assets/fonts/PlayfairDisplay-Italic.ttf
+          style: italic
   assets:
+    - assets/story/
     - assets/stt_models.json
     - assets/core/
     - assets/airports/
     - assets/fleet/
     - assets/fleet/thumbs/
+    - assets/fleet/logos/
     - assets/landing/
     - assets/landing/f/
     - assets/learn/

@@ -6,6 +6,7 @@
 // ============================================================
 import type { SimEngine } from '@/lib/sim/engine';
 import type { EAirport } from '@/lib/airspace/eairport';
+import { topSprite } from './sprites';
 import type { AircraftState, Alert, Position, Stage } from '@/lib/sim/types';
 import { POSITION_OWNER, WAKE_FINAL_NM } from '@/lib/sim/types';
 import type { XY } from '@/lib/sim/projection';
@@ -71,6 +72,10 @@ export interface Frame {
   reducedMotion: boolean;
   /** The hover compass (owned by the view, animated here). */
   compass: CompassState;
+  /** Experimental: with a map under the scope, the veil painted over it (0..1); null = the classic solid scope. */
+  scrim: number | null;
+  /** Experimental: traffic as top-view pictures at true size. */
+  realAc: boolean;
 }
 
 /** A heading rose round the hovered aircraft: the tick under the pointer swells and reads out its heading. */
@@ -112,8 +117,8 @@ export function paint(fr: Frame): HitGeometry {
   const W = cam.width, H = cam.height;
   const hit: HitGeometry = { symbols: new Map(), labels: new Map(), measureMid: [], fixes: [] };
 
-  ctx.fillStyle = t.bg;
-  ctx.fillRect(0, 0, W, H);
+  if (fr.scrim == null) { ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H); }
+  else { ctx.clearRect(0, 0, W, H); if (fr.scrim > 0) { ctx.fillStyle = `rgba(6, 8, 12, ${fr.scrim})`; ctx.fillRect(0, 0, W, H); } }
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   ctx.textBaseline = 'middle';
 
@@ -311,6 +316,40 @@ const PAD_X = 8;
 const PAD_Y = 5;
 const ARROW_W = 9;
 
+// ── experimental: the traffic as top-view pictures ─────────────────────────────
+// The scope is read as a camera looking straight down from a height set by the zoom (a 50° view across the screen's
+// height). An aircraft at altitude is that much nearer the camera, so its picture is a little larger the higher it is,
+// and its shadow falls on the ground away from it, toward the north-east (the sun is high in the south-west). Positions
+// stay exactly where the radar puts them; only the size and the shadow carry the height.
+const FOV_TAN = Math.tan((50 * DEG) / 2);
+// zoomed out, pictures keep a floor of 0.42 px per metre of length, so a 380 still reads as about three times a regional jet
+const MIN_PX_PER_M = 0.42;
+function drawReal(fr: Frame, a: AircraftState, s: { x: number; y: number }, isSel: boolean): boolean {
+  const len = a.perf.lengthMeters;
+  const sp = topSprite(a.perf.icaoCode, a.callsign);
+  if (!sp) return false;
+  const { ctx, cam } = fr;
+  const camH = (cam.height / cam.k) / (2 * FOV_TAN);
+  const altM = Math.max(0, a.altitude) * 0.3048;
+  const near = Math.min(3, camH / Math.max(camH * 0.33, camH - altM));
+  const sizeG = sp.spanL * len * Math.max(cam.k, MIN_PX_PER_M);      // the picture's width on the ground, px
+  const size = sizeG * near;
+  const rot = a.heading * DEG;
+  // shadow: ground size, offset by height (sun 50° up), capped so it stays near its aircraft
+  const off = Math.min(90, altM * 0.84 * cam.k);
+  ctx.save();
+  ctx.globalAlpha = 0.42 * (1 - Math.min(0.6, off / 150));
+  ctx.translate(s.x + off * 0.7071, s.y - off * 0.7071); ctx.rotate(rot);
+  ctx.drawImage(sp.shadow, -sizeG / 2, -sizeG / 2, sizeG, sizeG);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(s.x, s.y); ctx.rotate(rot);
+  if (isSel) { ctx.shadowColor = 'rgba(245, 147, 63, .9)'; ctx.shadowBlur = 12; }
+  ctx.drawImage(sp.img, -size / 2, -size / 2, size, size);
+  ctx.restore();
+  return true;
+}
+
 function drawTraffic(fr: Frame, hit: HitGeometry): void {
   const { ctx, t, cam, engine, now } = fr;
   const k = cam.k;
@@ -453,9 +492,11 @@ function drawTraffic(fr: Frame, hit: HitGeometry): void {
     const dim = air && !mine && !isSel;
 
     if (!air) {
-      // Landed / on the ground: tiny .55 dot, block only on hover / selection
-      ctx.fillStyle = isSel ? t.orange : t.w55;
-      ctx.beginPath(); ctx.arc(s.x, s.y, isSel ? 2.5 : 1.75, 0, TAU); ctx.fill();
+      // Landed / on the ground: tiny .55 dot, block only on hover / selection (or its picture, at true size, when zoomed in)
+      if (!(fr.realAc && drawReal(fr, a, s, isSel))) {
+        ctx.fillStyle = isSel ? t.orange : t.w55;
+        ctx.beginPath(); ctx.arc(s.x, s.y, isSel ? 2.5 : 1.75, 0, TAU); ctx.fill();
+      }
       if (isSel || isHover) {
         const lines: Seg[][] = [[{ text: a.callsign, color: t.text1, weight: 500 }], [{ text: fr.stageOf(a).replace(/_/g, ' '), color: t.text3 }]];
         pushBlock(ctx, t, blocks, reqs, a.id, s, lines, isSel ? t.bg4 : t.dataBlock, isSel ? t.w18 : null, true, isSel ? 100 : 70);
@@ -501,7 +542,7 @@ function drawTraffic(fr: Frame, hit: HitGeometry): void {
 
     // symbol: navigation chevron 10 px, 1.5 px stroke
     const col = emerg ? t.red : isSel ? t.orange : dim ? t.w45 : t.text1;
-    chevron(ctx, s.x, s.y, a.heading, isHover ? 1.15 : 1, col);
+    if (!(fr.realAc && drawReal(fr, a, s, isSel))) chevron(ctx, s.x, s.y, a.heading, isHover ? 1.15 : 1, col);
 
     // data block
     const lines = blockLines(a, fr, t, dim, magVar, conflict, emerg);

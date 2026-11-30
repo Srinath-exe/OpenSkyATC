@@ -1,0 +1,10 @@
+# Daily backstop for donated radio calls (docs/voice-donations.md): deletes inbox calls older than 90 days, training batches
+# older than 60 days, and donor records with nothing left. Install: scripts/voice-donations.sh install-timer
+[Unit]
+Description=OpenATC: delete expired donated voice recordings
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/atc
+Environment=PATH=/root/.nvm/versions/node/v20.11.0/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/root/atc/scripts/voice-donations.sh expire

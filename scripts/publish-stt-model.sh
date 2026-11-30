@@ -6,12 +6,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REPO=${REPO:-srinath-exe/skycontrol-atc-asr-110m}
-SRC=public/models/stt/parakeet-110m-atc-v1
+SRC=public/models/stt/parakeet-110m-atc-v2
 [ -n "${HF_TOKEN:-}" ] || { echo "set HF_TOKEN (write access)"; exit 1; }
 python3 -c "import huggingface_hub" 2>/dev/null || pip install -q huggingface_hub
-cat > "$SRC/README.md" <<'MD'
+[ -f "$SRC/README.md" ] || cat > "$SRC/README.md" <<'MD'
 ---
-license: cc-by-4.0
+license: cc-by-nc-sa-4.0
 language: en
 tags: [speech-recognition, asr, air-traffic-control, onnx, transducer, browser]
 base_model: nvidia/parakeet-tdt_ctc-110m
@@ -33,8 +33,8 @@ from huggingface_hub import HfApi
 repo, src = sys.argv[1], sys.argv[2]
 api = HfApi(token=os.environ['HF_TOKEN'])
 api.create_repo(repo, repo_type='model', exist_ok=True)
-api.upload_folder(repo_id=repo, folder_path=src, allow_patterns=['encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt', 'README.md'],
-                  commit_message='ATC-ASR 110M v1: int8 ONNX for the browser')
+api.upload_folder(repo_id=repo, folder_path=src, allow_patterns=['encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt', 'bpe.vocab', 'README.md'],
+                  commit_message='ATC-ASR 110M: int8 ONNX for the browser')
 print(f'published https://huggingface.co/{repo}')
 PY
 echo "NEXT_PUBLIC_STT_MODEL_BASE=https://huggingface.co/$REPO/resolve/main/"

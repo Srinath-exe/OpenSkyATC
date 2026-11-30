@@ -88,4 +88,11 @@ data/reports/
 
 # in-app feedback: reports, recordings, keys; what the CLI downloads
 /data/feedback/
+/data/voice-donations/
 /.scratch/
+
+# film render deps
+/film/node_modules
+
+# held-out blind exams: never committed or published (counts only)
+ml/s1/freeword/blind[0-9]*

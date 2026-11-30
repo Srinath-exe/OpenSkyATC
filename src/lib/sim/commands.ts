@@ -197,6 +197,7 @@ export function tokenize(text: string): Token[] {
       let j = i + 2; let digits = '';
       if (/^\d+$/.test(raw[j])) { digits = raw[j]; j++; }
       else for (let g = numberGroup(raw, j); g && j < raw.length; g = numberGroup(raw, j)) { digits += g.digits; j += g.n; }
+      if (/^\d$/.test(digits) && raw[j] === 'HUNDRED') { digits += '00'; j++; }      // "flight level three hundred" = FL300
       out.push({ text: `FL${digits}`, raw: raw.slice(i, j).join(' '), index: out.length });
       i = j - 1; continue;
     }
@@ -329,7 +330,7 @@ const CONTINUATIONS: Partial<Record<CommandKind, string[]>> = {
   contact: [],
 };
 
-export const VERB_STARTERS = new Set(['PUSH', 'PUSHBACK', 'START', 'STARTUP', 'TAXI', 'RUNWAY', 'RWY', 'AMEND', 'HOLD', 'HS', 'STOP', 'CONTINUE', 'CONT', 'RESUME', 'CROSS', 'GIVE', 'GW', 'FOLLOW', 'LINE', 'LINEUP', 'LUAW', 'BEHIND', 'CLEARED', 'TAKEOFF', 'CTO', 'CANCEL', 'ABORT', 'REJECT', 'VACATE', 'EXIT', 'TAKE', 'NEXT', 'PLAN', 'EXPEDITE', 'EXPD', 'EXP', 'LAND', 'CTL', 'GO', 'GA', 'GOAROUND', 'MISSED', 'WIND', 'CONTACT', 'CT', 'MONITOR', 'HANDOFF', 'TURN', 'FLY', 'HEADING', 'HDG', 'VECTOR', 'CLIMB', 'DESCEND', 'MAINTAIN', 'ALTITUDE', 'ALT', 'SPEED', 'SPD', 'REDUCE', 'INCREASE', 'NO', 'DIRECT', 'DCT', 'PROCEED', 'ILS', 'LOC', 'LOCALIZER', 'LOCALISER', 'LLZ', 'JOIN', 'VISUAL', 'VIS', 'EXPECT', 'CHANGE', 'SQUAWK', 'SQ', 'IDENT', 'RADAR', 'RC', 'SAY', 'CORRECTION', 'NEGATIVE', 'DISREGARD', 'STANDBY', 'STAND', 'UNABLE', 'REPORT', 'READ', 'ROGER', 'RGR', 'COPIED', 'READBACK', 'ACKNOWLEDGE', 'ACK', 'MAYDAY', 'PRIORITY', 'NUMBER', 'AFTER', 'AT', 'WHEN', 'ON', 'LEAVING', 'PASSING', 'REACHING', 'A', 'C', 'D', 'H', 'I', 'L', 'R', 'S', 'T', 'OWN', 'RNAV', 'VOR', 'ORBIT']);
+export const VERB_STARTERS = new Set(['PUSH', 'PUSHBACK', 'START', 'STARTUP', 'TAXI', 'RUNWAY', 'RWY', 'AMEND', 'HOLD', 'HS', 'STOP', 'CONTINUE', 'CONT', 'RESUME', 'CROSS', 'CROSSING', 'GIVE', 'GW', 'FOLLOW', 'LINE', 'LINEUP', 'LUAW', 'BEHIND', 'CLEARED', 'TAKEOFF', 'CTO', 'CANCEL', 'ABORT', 'REJECT', 'VACATE', 'EXIT', 'TAKE', 'NEXT', 'PLAN', 'EXPEDITE', 'EXPD', 'EXP', 'LAND', 'CTL', 'GO', 'GA', 'GOAROUND', 'MISSED', 'WIND', 'CONTACT', 'CT', 'MONITOR', 'HANDOFF', 'TURN', 'FLY', 'HEADING', 'HDG', 'VECTOR', 'CLIMB', 'DESCEND', 'MAINTAIN', 'ALTITUDE', 'ALT', 'SPEED', 'SPD', 'REDUCE', 'INCREASE', 'NO', 'DIRECT', 'DCT', 'PROCEED', 'ILS', 'LOC', 'LOCALIZER', 'LOCALISER', 'LLZ', 'JOIN', 'VISUAL', 'VIS', 'EXPECT', 'CHANGE', 'SQUAWK', 'SQ', 'IDENT', 'RADAR', 'RC', 'SAY', 'CORRECTION', 'NEGATIVE', 'DISREGARD', 'STANDBY', 'STAND', 'UNABLE', 'REPORT', 'READ', 'ROGER', 'RGR', 'COPIED', 'READBACK', 'ACKNOWLEDGE', 'ACK', 'MAYDAY', 'PRIORITY', 'NUMBER', 'AFTER', 'AT', 'WHEN', 'ON', 'LEAVING', 'PASSING', 'REACHING', 'A', 'C', 'D', 'H', 'I', 'L', 'R', 'S', 'T', 'OWN', 'RNAV', 'VOR', 'ORBIT']);
 
 class Parser {
   i = 0;
@@ -536,7 +537,16 @@ class Parser {
 //  Callsign resolution
 // ──────────────────────────────────────────────────────────────────────────────
 export const PHONETIC_LETTER: Record<string, string> = Object.fromEntries(['ALFA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL', 'INDIA', 'JULIETT', 'KILO', 'LIMA', 'MIKE', 'NOVEMBER', 'OSCAR', 'PAPA', 'QUEBEC', 'ROMEO', 'SIERRA', 'TANGO', 'UNIFORM', 'VICTOR', 'WHISKEY', 'XRAY', 'YANKEE', 'ZULU'].map(w => [w, w[0]]).concat([['ALPHA', 'A'], ['JULIET', 'J'], ['X-RAY', 'X']]));
-export const TELEPHONY_TO_ICAO: Record<string, string> = Object.fromEntries(Object.entries(AIRLINE_TELEPHONY).map(([k, v]) => [v.toUpperCase().replace(/\s+/g, ''), k]));
+/** Radio names of real airlines the game does not fly, for understanding only (the game's own names win, and its pilots never
+ *  use these): real recordings and players who say what they know (ml/s1/freeword/real6.json, the public ATC corpora). */
+const REAL_TELEPHONY: Record<string, string> = {
+  CSA: 'CSA', CZECHAIRLINES: 'CSA', AEROLLOYD: 'AEF', USAIR: 'USA', ELAL: 'ELY', NORSHUTTLE: 'NAX', ALITALIA: 'AZA', IBERIA: 'IBE', CONDOR: 'CFG', SABENA: 'SAB',
+  AUSTRIAN: 'AUA', TYROLEAN: 'TYR', BRITANNIA: 'BAL', HAPAGLLOYD: 'HLF', AIRBERLIN: 'BER', GERMANWINGS: 'GWI', FINNAIR: 'FIN', SCANDINAVIAN: 'SAS', AEROFLOT: 'AFL',
+  LOT: 'LOT', MALEV: 'MAH', TAROM: 'ROT', WIZZAIR: 'WZZ', BELAVIA: 'BRU', EDELWEISS: 'EDW', CROSSAIR: 'CRX', AIRMALTA: 'AMC', OLYMPIC: 'OAL', AIRPORTUGAL: 'TAP',
+  EUROWINGS: 'EWG', LUXAIR: 'LGL', VUELING: 'VLG', SMARTWINGS: 'TVS', TRAVELSERVICE: 'TVS', SAUDIA: 'SVA', AEROMEXICO: 'AMX', AVIANCA: 'AVA', COPA: 'CMP',
+  SWISSAIR: 'SWR', EASYJET: 'EZY', AIRDOLOMITI: 'DLA', AIRBALTIC: 'BTI', ICEAIR: 'ICE', AIRSERBIA: 'ASL', CROATIA: 'CTN',
+};
+export const TELEPHONY_TO_ICAO: Record<string, string> = { ...REAL_TELEPHONY, ...Object.fromEntries(Object.entries(AIRLINE_TELEPHONY).map(([k, v]) => [v.toUpperCase().replace(/\s+/g, ''), k])) };
 
 export interface CallsignMatch { callsign: string | null; consumed: number; ambiguous: string[] }
 
@@ -565,6 +575,10 @@ export function resolveCallsign(toks: Token[], i: number, ctx: ParseCtx, exclude
       if (a) return { callsign: a.callsign, consumed: words + 1, ambiguous: [] };
       const suffix = toks[i + words + 1]?.text ?? '';
       if (/^[A-Z]{1,2}$/.test(suffix)) { a = byCs(icao + num + suffix); if (a) return { callsign: a.callsign, consumed: words + 2, ambiguous: [] }; }
+      // letters said in the phonetic alphabet: "CSA 72 CHARLIE" -> CSA72C, "SWISS 124 ALPHA" -> SWR124A
+      { let k = i + words + 1, sfx = '';
+        while (k < toks.length && sfx.length < 2 && PHONETIC_LETTER[toks[k].text]) { sfx += PHONETIC_LETTER[toks[k].text]; k++; }
+        if (sfx) { a = byCs(icao + num + sfx); if (a) return { callsign: a.callsign, consumed: k - i, ambiguous: [] }; } }
       if (!list.length) return { callsign: icao + num, consumed: words + 1, ambiguous: [] };
     }
   }
@@ -673,8 +687,9 @@ function parsePart(p: Parser, cs: string, self: ParseAircraft | null): { part: P
       const save = p.i; p.next();
       const rwy = p.runwayToken();
       if (rwy) {
-        if (p.at('TAXI')) { p.next(); return done(parseTaxiBody(p, mk, { kind: 'runway', runway: rwy, intersection: null }, self)); }
-        if (p.at('LINE|LINEUP|LUAW')) return done(parseLineup(p, mk, rwy, pending));
+        const inter = intersectionTail(p);      // "runway 28L at M1 ..." (an intersection departure)
+        if (p.at('TAXI')) { p.next(); return done(parseTaxiBody(p, mk, { kind: 'runway', runway: rwy, intersection: inter }, self)); }
+        if (p.at('LINE|LINEUP|LUAW')) { const lu = parseLineup(p, mk, rwy, pending); if (inter && lu.kind === 'lineup' && !lu.intersection) lu.intersection = inter; return done(lu); }
         if (p.at('CLEARED FOR') || p.at('CLEARED TAKEOFF') || p.at('CLEARED IMMEDIATE')) { p.next(); const bare = p.at('FOR'); p.skip('FOR'); const imm = !!p.accept('IMMEDIATE'); if (!p.accept('TAKEOFF', 'TAKE OFF', 'DEPARTURE') && bare && !imm) p.fail('missing_param', 'Cleared for what?', ['TAKEOFF']); return done(mk('takeoff', { runway: rwy, immediate: imm, ...(windTail(p) ? { wind: true } : {}) })); }
         if (p.at('CLEARED TO LAND') || p.at('CLEARED LAND')) { p.next(); p.skip('TO'); p.next(); return done(parseLandBody(p, mk, rwy)); }
         if (p.accept('HEADING')) return done(runwayHeadingPart(mk, runwayHeading(p, rwy)));
@@ -731,8 +746,8 @@ function parsePart(p: Parser, cs: string, self: ParseAircraft | null): { part: P
       p.fail('unknown_verb', 'Resume what?', ['NORMAL SPEED', 'SID', 'OWN NAVIGATION', 'TAXI']);
     }
     // eslint-disable-next-line no-fallthrough
-    case 'CROSS': {
-      p.next(); p.skip('RUNWAY', 'RWY');
+    case 'CROSS': case 'CROSSING': {
+      p.next(); p.skip('RUNWAY', 'RUNWAYS', 'RWY');
       const rwy = p.runway(false, self?.holdShortRunway ?? null);
       if (!rwy) p.fail('missing_param', 'Cross which runway?', ['<runway>']);
       p.skip(',');
@@ -762,6 +777,7 @@ function parsePart(p: Parser, cs: string, self: ParseAircraft | null): { part: P
       if (p.accept('FOR IMMEDIATE TAKEOFF', 'IMMEDIATE TAKEOFF', 'FOR IMMEDIATE TAKE OFF', 'FOR IMMEDIATE DEPARTURE')) { const rwy = p.runway(false, plannedRunway); return done(mk('takeoff', { runway: rwy, immediate: true })); }
       if (p.accept('FOR TAKEOFF', 'TAKEOFF', 'FOR TAKE OFF', 'TAKE OFF', 'FOR DEPARTURE', 'DEPARTURE')) {
         const rwy = p.runway(false, plannedRunway);
+        intersectionTail(p);                   // "... from intersection M1": the aircraft is already holding there
         p.skip(',');
         const imm = !!p.accept('IMMEDIATE');
         p.accept('REPORT ROLLING', 'REPORT AIRBORNE');
@@ -785,6 +801,8 @@ function parsePart(p: Parser, cs: string, self: ParseAircraft | null): { part: P
       for (;;) {
         if (p.accept('IMM', 'IMMEDIATE')) { ast.immediate = true; continue; }
         if (p.accept('HDG', 'HEADING')) { ast.afterDepHdg = p.heading(); continue; }
+        // "cleared for takeoff 28L at M1" / "from intersection M1": the aircraft is already holding there
+        if ((p.at('AT') || p.at('FROM') || p.at('INTERSECTION')) && (p.isTaxiwayAhead(1) || p.isTaxiwayAhead(2))) { p.next(); p.accept('INTERSECTION'); p.taxiway(); continue; }
         break;
       }
       return done(ast);
@@ -1136,7 +1154,9 @@ function verbAhead(p: Parser): boolean {
 function restText(p: Parser): string | null {
   // free-text tail (reasons) up to the next THEN separator; stops at a verb starter so the next part still parses
   const words: string[] = [];
-  while (!p.eof && p.peek() !== 'THEN' && !(verbAhead(p) && !['A', 'C', 'D', 'H', 'I', 'L', 'R', 'S', 'T', 'AT', 'ON'].includes(p.peek()) && words.length >= 0 && !['I', 'SAY'].includes(p.peek()))) {
+  // "give way to the 737 crossing ahead of you": a "crossing" with no runway after it describes the traffic
+  const looseCrossing = () => p.peek() === 'CROSSING' && !/^(RUNWAY|RUNWAYS|RWY|\d{1,2}[LRC]?)$/.test(p.peek(1));
+  while (!p.eof && p.peek() !== 'THEN' && (looseCrossing() || !(verbAhead(p) && !['A', 'C', 'D', 'H', 'I', 'L', 'R', 'S', 'T', 'AT', 'ON'].includes(p.peek()) && words.length >= 0 && !['I', 'SAY'].includes(p.peek())))) {
     const w = p.next();
     if (w === 'I' && p.peek() === 'SAY') { p.next(); p.accept('AGAIN'); continue; }
     words.push(w);
@@ -1296,6 +1316,12 @@ function parseLineup(p: Parser, mk: Mk, rwy: string | null, pending: Pending, pl
     break;
   }
   return ast;
+}
+/** "at M1" / "from intersection M1" / "intersection M1" after a runway -> the taxiway (consumed), else null. */
+function intersectionTail(p: Parser): string | null {
+  const s = p.i;
+  if (p.accept('AT', 'FROM', 'INTERSECTION')) { p.accept('INTERSECTION'); if (p.isTaxiwayAhead()) return p.taxiway(); }
+  p.i = s; return null;
 }
 /** "wind 263 [degrees] [at] 4 [knots] [gusting 20]" read out with a takeoff / landing clearance -> true (consumed). */
 function windTail(p: Parser): boolean {
@@ -1607,7 +1633,7 @@ function fold(parts: Part[], p: Parser): Part[] {
   const taxi = parts.find(x => x.kind === 'taxi') as Extract<Part, { kind: 'taxi' }> | undefined;
   if (taxi) {
     const hs = take('holdShort'); if (hs && !taxi.holdShortOf) taxi.holdShortOf = hs.of;
-    const cr = take('cross'); if (cr) taxi.cross.push(cr.runway);
+    for (let cr = take('cross'); cr; cr = take('cross')) taxi.cross.push(cr.runway);
     if (taxi.limit === 'crossed' && taxi.holdShortOf) taxi.limit = 'hold';
     // "... and report": the pilot calls at the end of a step anyway
     const ri = taxi.limit ? parts.findIndex(x => x.kind === 'report' && x.items.length === 1 && x.items[0] === 'position') : -1; if (ri >= 0) parts.splice(ri, 1);
@@ -1650,7 +1676,7 @@ function fold(parts: Part[], p: Parser): Part[] {
   if (prio) { const ils = take('ils'); if (ils) prio.clearIls = true; }
   // merge duplicate kinds (last wins) — e.g. "CLIMB 3000 CLIMB 4000"
   const seen = new Map<string, number>();
-  for (let i = parts.length - 1; i >= 0; i--) { const k = parts[i].kind; if (seen.has(k)) parts.splice(i, 1); else seen.set(k, i); }
+  for (let i = parts.length - 1; i >= 0; i--) { const k = parts[i].kind; if (k === 'cross') continue; if (seen.has(k)) parts.splice(i, 1); else seen.set(k, i); }   // (crossings are several runways, never one repeated)
   return parts;
 }
 
@@ -1718,6 +1744,13 @@ function parseText(text: string, ctx: ParseCtx, reworded = false): ParseResult {
       pp.skip(',', 'THEN', 'AND');
       if ((pp.peek() === 'ALTIMETER' || pp.peek() === 'QNH') && /^\d{3,4}$/.test(pp.peek(1))) { pp.next(); pp.next(); continue; }   // altimeter read out with a clearance
       if (pp.eof) break;
+      // "cross runway two eight left and two eight right": each runway after a crossing is crossed too
+      const prev = parts[parts.length - 1];
+      if (prev && prev.kind === 'cross') {
+        const save = pp.i; pp.skip('RUNWAY', 'RWY');
+        if (/^\d{1,2}[LRC]?$/.test(pp.peek())) { try { const r2 = pp.runway(false, null); if (r2) { parts.push({ ...prev, runway: r2, behind: null }); continue; } } catch { /* not a runway */ } }
+        pp.i = save;
+      }
       const { part, pending } = parsePart(pp, cs!, self);
       // trailing condition at the end of the line ("turn right heading 090 when passing 4000"); before a further part it binds forward
       if (!pp.eof && !pending.cond && (part.kind === 'heading' || part.kind === 'altitude' || part.kind === 'contact' || part.kind === 'taxi' || part.kind === 'lineup' || part.kind === 'cross')) {

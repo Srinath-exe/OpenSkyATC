@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Privacy', description: 'What OpenATC
 
 export default function PrivacyPage() {
   return (
-    <InfoPage testId="page-privacy" title="Privacy" lead="No account, no ads, no analytics, nothing sold. Your voice is used to understand your call and is not kept.">
+    <InfoPage testId="page-privacy" title="Privacy" lead="No account, no ads, no analytics, nothing sold. Your voice is used to understand your call and is not kept, unless you choose to give it to train our speech model.">
       <p>Last changed {LEGAL_DATE}. OpenATC (this site and the OpenATC app) is run by {MAKER}. For anything about your data, use the <Link href="/contact?topic=privacy">contact form</Link> or write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
 
       <h2>Your voice</h2>
@@ -15,12 +15,22 @@ export default function PrivacyPage() {
       <div><table>
         <thead><tr><th>Setting</th><th>Where your voice goes</th><th>Kept?</th></tr></thead>
         <tbody>
-          <tr><td>Server (the default until the model is downloaded)</td><td>To the OpenATC server while you speak, encrypted</td><td>No. It is held in memory while it is read, then gone</td></tr>
-          <tr><td>This device, or the phone app</td><td>Nowhere. The model runs on your device</td><td>No</td></tr>
+          <tr><td>Server (the default until the model is downloaded)</td><td>To the OpenATC server while you speak, encrypted</td><td>No. It is held in memory while it is read, then gone (unless you give your calls for training, below)</td></tr>
+          <tr><td>This device (the default once the model is downloaded; it downloads by itself in the background), or the phone app</td><td>Nowhere. The model runs on your device</td><td>No</td></tr>
           <tr><td>Browser</td><td>To your browser’s maker (Chrome sends it to Google), under their policy</td><td>Not by us</td></tr>
         </tbody>
       </table></div>
       <p>You can also play without a microphone and type.</p>
+
+      <h2 id="training">Giving your calls to train the speech model</h2>
+      <p>This is <strong>off</strong> unless you turn it on, in Settings, under Voice, and agree. The phone app does not offer it.</p>
+      <ul>
+        <li><strong>What is sent.</strong> After each call you make with the talk key: the recording, compressed before it leaves your browser (Opus, about 3 kB a second), with what the game understood (the words heard, the command it made, whether that worked), the airport, the kind of recogniser and the game’s version. Only when speech is turned into text on your device or on our server; the browser’s own recogniser keeps no audio for us to send.</li>
+        <li><strong>What is not.</strong> No name, account, email or IP address is stored with it. Your browser makes a random id and a secret; we keep the id and a scrambled copy of the secret, so only your browser can see or delete your recordings.</li>
+        <li><strong>What it is for.</strong> Only to train ATC-ASR, our speech model, so it understands more voices. Your recordings are never published or shared. The trained model is published openly under CC BY-NC-SA 4.0.</li>
+        <li><strong>How long.</strong> Recordings wait on our server until the next training run uses them, and are deleted once it has: the audio, the text and the list of them. Only counts are kept (how many calls, how many minutes, how many people). Anything not used within 90 days is deleted anyway, and a training run must finish within 60 days or its recordings are deleted unused.</li>
+        <li><strong>Stopping.</strong> Turn it off at any time, and press <em>Delete my recordings</em> to delete everything from your browser not yet used for training. A model cannot forget what it learned, so recordings already used stay in that model; nothing of yours is kept besides.</li>
+      </ul>
 
       <h2>What stays on your device</h2>
       <p>Settings, scores and shift history, the tutorial’s progress and the downloaded voice models are kept in your browser’s storage, not on our server. Clear them in Settings or by clearing this site’s data in your browser.</p>

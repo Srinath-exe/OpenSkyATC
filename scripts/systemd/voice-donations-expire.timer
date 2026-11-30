@@ -1,0 +1,10 @@
+[Unit]
+Description=OpenATC: daily expiry of donated voice recordings
+
+[Timer]
+OnCalendar=*-*-* 04:20:00
+Persistent=true
+RandomizedDelaySec=600
+
+[Install]
+WantedBy=timers.target

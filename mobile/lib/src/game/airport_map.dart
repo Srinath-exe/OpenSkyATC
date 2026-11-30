@@ -84,6 +84,7 @@ class _AirportMapState extends State<AirportMap> {
   bool _busy = false;
   SimFrame? _latest;
   int? _followId;
+  bool _handled = false;   // the player has moved the map by hand
   String _light = '';
   DateTime _lightCheckedAt = DateTime(2000);
   List<num> _center = const [-122.379, 37.6213];
@@ -269,12 +270,19 @@ class _AirportMapState extends State<AirportMap> {
     final c = ap['center'];
     if (c is List && c.length == 2) _center = [c[0] as num, c[1] as num];
     _aim();
-    unawaited(map.setCamera(_home).catchError((Object _) {}));
+    // the airport's limits first, then the camera over the middle of the field: sent together, the limits could land
+    // last and pull the camera to their nearest edge (the map was made at SFO while the airport loaded), which opened
+    // the shift over a town beside the field (2026-11-29)
     final b = _airportBounds();
-    unawaited(map.setBounds(CameraBoundsOptions(
-      bounds: CoordinateBounds(southwest: Point(coordinates: Position(b[0], b[1])), northeast: Point(coordinates: Position(b[2], b[3])), infiniteBounds: false),
-      minZoom: _minZoom, maxZoom: 19.5, maxPitch: 60,
-    )).catchError((Object _) {}));
+    try {
+      await map.setBounds(CameraBoundsOptions(
+        bounds: CoordinateBounds(southwest: Point(coordinates: Position(b[0], b[1])), northeast: Point(coordinates: Position(b[2], b[3])), infiniteBounds: false),
+        minZoom: _minZoom, maxZoom: 19.5, maxPitch: 60,
+      ));
+    } catch (_) {}
+    try {
+      await map.setCamera(_home);
+    } catch (_) {}
     final st = map.style;
     for (final kv in {'showPointOfInterestLabels': false, 'showTransitLabels': false, 'show3dObjects': true, 'show3dBuildings': false, 'show3dLandmarks': false}.entries) {
       try {
@@ -357,14 +365,14 @@ class _AirportMapState extends State<AirportMap> {
       'model-receive-shadows': true,
       'model-emissive-strength': ['interpolate', ['linear'], ['zoom'], 12, 0.6, 16, 0.2],
     };
-    // the picked aircraft is the highlight itself: lit as if in daylight (its own light, full strength) against the
-    // night field, no ring round it
-    final picked = ['==', ['get', 'sel'], 1];
-    final lit = {...model, 'model-emissive-strength': ['interpolate', ['linear'], ['zoom'], 12, ['case', picked, 1.0, 0.6], 16, ['case', picked, 0.85, 0.2]]};
+    // the picked aircraft is lit like every other one: on a Mapbox model a high emissive strength shows only the
+    // material's own emission, and these liveries emit nothing, so a "brighter" picked aircraft came out black
+    // (2026-11-29). Its orange tag and route mark it instead.
+    final picked = ['==', ['get', 'sel'], 1];   // (the labels: the picked aircraft's tag is the bright one)
     await layer({'id': 'parked-models', 'type': 'model', 'source': 'parked', 'layout': {'model-id': ['get', 'm']}, 'paint': model});
-    if (!await layer({'id': 'ac-models', 'type': 'model', 'source': 'ac', 'minzoom': 11.5, 'layout': {'model-id': ['get', 'm']}, 'paint': lit})) {
-      await layer({'id': 'ac-models', 'type': 'model', 'source': 'ac', 'minzoom': 11.5, 'layout': {'model-id': ['get', 'm']}, 'paint': model});
-    }
+    // the traffic moves every frame: received shadows lag a frame behind and a moving aircraft sat in its own shadow,
+    // dark navy at night (2026-11-29). It still casts one on the ground; the parked fleet keeps both.
+    await layer({'id': 'ac-models', 'type': 'model', 'source': 'ac', 'minzoom': 11.5, 'layout': {'model-id': ['get', 'm']}, 'paint': {...model, 'model-receive-shadows': false}});
     await layer({'id': 'ac-dot', 'type': 'circle', 'source': 'ac', 'slot': 'top', 'maxzoom': 12.5, 'paint': {'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 3, 12.5, 5], 'circle-color': ['case', ['==', ['get', 'sel'], 1], '#ff8a1f', ['==', ['get', 'emg'], 1], '#ff4a3a', ['==', ['get', 'req'], 1], '#ffd23f', '#ffffff'], 'circle-stroke-color': '#0b0d10', 'circle-stroke-width': 1.5, 'circle-pitch-alignment': 'map', 'circle-emissive-strength': 1}});
     await _addStalk(st);
     await layer({
@@ -394,6 +402,8 @@ class _AirportMapState extends State<AirportMap> {
     await layer({'id': 'cue-mark-label', 'type': 'symbol', 'source': 'cue-marks', 'slot': 'top', 'layout': {'text-field': ['get', 'label'], 'text-font': _fontB, 'text-size': 14, 'text-offset': [0, -2.0], 'text-allow-overlap': true, 'text-ignore-placement': true}, 'paint': {'text-color': '#ffffff', 'text-halo-color': 'rgba(10,14,22,0.92)', 'text-halo-width': 4, 'text-emissive-strength': 1}});
     await layer({'id': 'cue-anchor', 'type': 'circle', 'source': 'cue-anchor', 'slot': 'top', 'paint': {'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 11, 10, 18, 52], 'circle-color': 'rgba(245,147,63,0.12)', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#f5933f', 'circle-pitch-alignment': 'map', 'circle-emissive-strength': 1}});
     _styled = true;
+    // and once more when the layers are in, unless the player has already moved the map or picked a flight
+    if (!_handled && _followId == null) unawaited(map.setCamera(_home).catchError((Object _) {}));
     Timer(const Duration(seconds: 6), _reveal);
     if (mounted) setState(() {});   // the cover says what it is waiting for
     for (final c in _cueBacklog) {
@@ -662,8 +672,14 @@ class _AirportMapState extends State<AirportMap> {
       // ignore: deprecated_member_use
       onTapListener: _onTap,
       // any hand on the map ends following the selected aircraft (it used to pull the camera back mid-pinch)
-      onScrollListener: (_) => _followId = null,
-      onZoomListener: (_) => _followId = null,
+      onScrollListener: (_) {
+        _followId = null;
+        _handled = true;
+      },
+      onZoomListener: (_) {
+        _followId = null;
+        _handled = true;
+      },
       // the ear follows the camera
       onCameraChangeListener: (d) {
         final c = d.cameraState, p = c.center.coordinates;

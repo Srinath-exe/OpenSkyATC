@@ -1,0 +1,121 @@
+/* /fleet on a wide screen (FleetStudio.tsx). Its own fixed scroll box: the site's body does not scroll on desktop. */
+.root { position: fixed; inset: 0; display: flex; background: #fbfaf8; color: #141414; font-family: 'DM Sans', system-ui, sans-serif; transition: background .5s; --line: rgba(0,0,0,.1); --soft: rgba(0,0,0,.05); --ink2: rgba(0,0,0,.56); --on: #141414; --onInk: #fff; }
+.dark { background: #0d0d0f; color: #f2f2f2; --line: rgba(255,255,255,.12); --soft: rgba(255,255,255,.06); --ink2: rgba(255,255,255,.55); --on: #f2f2f2; --onInk: #111; }
+.wash { --soft: rgba(0,0,0,.06); }
+
+.web { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 28px 18px; gap: 10px; }
+.dboth .web { padding-right: 12px; }
+
+/* top bar */
+.top { display: flex; align-items: center; gap: 14px; padding-top: 16px; padding-right: 210px; min-height: 44px; }
+.dboth .top { padding-right: 0; }
+.home { font-weight: 700; font-size: 13px; letter-spacing: .02em; color: var(--ink2); text-decoration: none; }
+.home:hover { color: inherit; }
+.h1 { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 500; font-size: 26px; letter-spacing: -.01em; }
+.filters { margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.seg { display: flex; background: var(--soft); border-radius: 999px; padding: 3px; }
+.seg button { border: 0; background: none; color: var(--ink2); font: 600 12.5px/1 inherit; font-family: inherit; padding: 8px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--on); color: var(--onInk); }
+.search { width: 180px; border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 999px; padding: 8px 14px; font: 13px/1 inherit; font-family: inherit; outline: none; }
+.search:focus { border-color: var(--ink2); }
+
+/* airline chips */
+.chips, .fleet, .strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: none; scroll-padding: 0 40px; mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 40px), transparent); padding: 2px 24px 2px 2px; }
+.chips::-webkit-scrollbar, .fleet::-webkit-scrollbar, .strip::-webkit-scrollbar, .rail::-webkit-scrollbar { display: none; }
+.chip { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: inherit; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; transition: background .2s, border-color .2s; }
+.chip:hover { border-color: var(--ink2); }
+.chip em { font-style: normal; font-weight: 600; font-size: 11px; color: var(--ink2); }
+.chip[aria-pressed="true"] { background: var(--on); border-color: var(--on); color: var(--onInk); }
+.chip[aria-pressed="true"] em { color: inherit; opacity: .6; }
+.chip[aria-pressed="true"] .logo { background: #fff; border-radius: 4px; padding: 2px 4px; }
+.logo { display: block; width: auto; max-width: 84px; object-fit: contain; }
+.dark .logo { filter: brightness(1.15); }
+.mono { display: inline-grid; place-items: center; border-radius: 50%; background: #2f3640; color: #fff; font-weight: 700; flex: none; }
+.none { font-size: 13px; color: var(--ink2); padding: 12px 4px; }
+
+/* the airline's fleet */
+.fchip { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 8px; border: 1.5px solid transparent; border-radius: 10px; background: var(--soft); color: inherit; font: 13px/1 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.fchip b { font-family: 'Archivo Black', sans-serif; font-weight: 400; font-size: 13px; }
+.fchip span:last-child { color: var(--ink2); font-size: 12px; }
+.fchip[aria-pressed="true"] { background: transparent; }
+.sw { position: relative; flex: none; width: 18px; height: 18px; border-radius: 5px; overflow: hidden; }
+.sw i { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; }
+
+.strip { gap: 10px; }
+.tile { flex: none; width: 196px; display: grid; grid-template-columns: 84px 1fr; grid-template-rows: auto auto; column-gap: 10px; row-gap: 3px; align-items: center; padding: 5px 10px 5px 5px; border: 1.5px solid var(--line); border-radius: 12px; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+.tile .pic { grid-row: span 2; width: 84px; height: 50px; }
+.tile b { font-family: 'Archivo Black', sans-serif; font-weight: 400; font-size: 15px; line-height: 1; align-self: end; }
+.tile span:last-child { font-size: 11.5px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: start; }
+.tile[aria-pressed="true"] { background: var(--soft); }
+/* the tail and wing of the game's own side view */
+.pic { position: relative; display: block; overflow: hidden; border-radius: 8px; }
+.pic img { position: absolute; height: 175%; width: auto; max-width: none; right: -10%; top: -32%; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); animation: picIn .5s both; }
+@keyframes picIn { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+
+/* the card: about 80% of the screen high, poster proportions */
+.cardArea { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; padding-top: 6px; }
+.card { position: relative; height: 100%; max-height: 82vh; aspect-ratio: .72; max-width: 100%; overflow: hidden; border-radius: 6px; background: #0c0c0d; box-shadow: 0 30px 80px -16px rgba(0,0,0,.35), 0 0 120px rgba(0,0,0,.08); transition: box-shadow .6s; }
+
+/* split: the card left, the airline's page right */
+.split { flex: 1; min-height: 0; display: flex; gap: 40px; padding-top: 6px; }
+.split .cardArea { flex: none; justify-content: flex-start; padding-top: 0; }
+.info { flex: 1; min-width: 0; max-width: 620px; overflow-y: auto; scrollbar-width: none; padding: 8px 4px 40px; }
+.infoHead { display: flex; align-items: center; gap: 16px; }
+.infoHead h2 { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 500; font-size: clamp(30px, 3.2vw, 48px); line-height: 1.05; }
+.infoHead p { margin: 4px 0 0; color: var(--ink2); font-size: 13px; }
+.para { font-size: 15px; line-height: 1.6; color: var(--ink2); margin: 22px 0; max-width: 54ch; }
+.specs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 18px; margin: 0 0 26px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.specs dt { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink2); }
+.specs dd { margin: 4px 0 0; font-family: 'Archivo Black', sans-serif; font-size: 20px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 8px; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: 14px/1.2 inherit; font-family: inherit; text-align: left; cursor: pointer; border-radius: 0; }
+.rows button:hover, .rows button[aria-pressed="true"] { background: var(--soft); }
+.rows b { font-family: 'Archivo Black', sans-serif; font-weight: 400; width: 58px; }
+.rows span:not(.sw) { flex: 1; color: var(--ink2); }
+.rows em { font-style: normal; font-size: 12px; color: var(--ink2); }
+
+/* logo rail */
+.railWrap { flex: 1; min-height: 0; display: flex; gap: 22px; margin-left: -28px; }
+.rail { flex: none; width: 92px; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 6px; padding: 16px 10px 60px; border-right: 1px solid var(--line); }
+.rail button { flex: none; height: 46px; display: grid; place-items: center; border: 1.5px solid transparent; border-radius: 10px; background: none; cursor: pointer; opacity: .55; filter: grayscale(1); transition: opacity .2s, filter .2s; }
+.rail button:hover { opacity: .9; filter: none; }
+.rail button[aria-pressed="true"] { opacity: 1; filter: none; border-color: var(--on); }
+.rail .logo { max-width: 64px; }
+.railMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.railTitle { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.railTitle h2 { flex: none; margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 500; font-size: 22px; }
+.railTitle .fleet { flex: 1; min-width: 0; }
+
+/* phone preview */
+.phonePane { flex: none; display: grid; place-items: center; padding: 60px 28px 30px; }
+.dphone .phonePane { flex: 1; background: #ecebe8; }
+.dboth .phonePane { border-left: 1px solid var(--line); }
+.phoneBox { position: relative; }
+.phone { position: absolute; left: 0; top: 0; width: 410px; height: 860px; transform-origin: 0 0; border-radius: 52px; background: #111; padding: 8px 10px; box-shadow: 0 30px 70px -20px rgba(0,0,0,.45), inset 0 0 0 2px #2a2a2c; }
+.screen { display: block; width: 390px; height: 844px; border: 0; border-radius: 44px; background: #fff; }
+
+/* the two switches */
+.device { position: fixed; top: 14px; right: 18px; z-index: 20; display: flex; padding: 3px; border-radius: 999px; background: rgba(20,20,20,.9); box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.device button { border: 0; background: none; color: rgba(255,255,255,.7); font: 600 12.5px/1 'DM Sans', system-ui, sans-serif; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+.device button[aria-pressed="true"] { background: #fff; color: #111; }
+.switcher { position: fixed; right: 18px; bottom: 14px; z-index: 20; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(20,20,20,.9); color: #fff; font: 600 12.5px/1 'DM Sans', system-ui, sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.switcher span { padding: 0 8px; white-space: nowrap; }
+.switcher button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; font-size: 17px; line-height: 1; cursor: pointer; }
+.switcher button:hover { background: rgba(255,255,255,.22); }
+
+/* phone: the same parts stacked, the card with a margin round it so the plane can come out of it */
+.phoneUI { height: 100dvh; }
+.phoneUI .web { padding: 0 0 max(10px, env(safe-area-inset-bottom)); gap: 8px; }
+.phoneUI .top { padding: 12px 14px 0; min-height: 0; gap: 10px; }
+.phoneUI .h1 { font-size: 22px; }
+.phoneUI .search { margin-left: auto; width: auto; flex: 1; min-width: 0; max-width: 200px; padding: 7px 12px; }
+.phoneUI .seg { margin: 0 14px; overflow-x: auto; scrollbar-width: none; flex: none; align-self: flex-start; max-width: calc(100% - 28px); }
+.phoneUI .seg::-webkit-scrollbar { display: none; }
+.phoneUI .seg button { padding: 7px 11px; font-size: 12px; }
+.phoneUI .chips, .phoneUI .strip { padding-left: 14px; mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent); }
+.phoneUI .chip { height: 36px; font-size: 12.5px; }
+.phoneUI .cardArea { padding: 6px 14px 2px; }
+.phoneUI .card { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; border-radius: 14px; }
+.phoneUI .tile { width: 132px; grid-template-columns: 1fr; grid-template-rows: 58px auto auto; padding: 4px 4px 8px; row-gap: 4px; }
+.phoneUI .tile .pic { grid-row: auto; width: 100%; height: 58px; }
+.phoneUI .tile b, .phoneUI .tile span:last-child { padding: 0 6px; }

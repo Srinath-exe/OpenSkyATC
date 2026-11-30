@@ -196,6 +196,10 @@
 .right { left: auto; right: clamp(64px, 7vw, 128px); }
 .hero { width: min(760px, calc(100vw - 40px)); bottom: clamp(110px, 20vh, 220px); }
 .outro { left: 50%; bottom: 50%; transform: translate(-50%, 50%); text-align: center; justify-items: center; width: min(820px, calc(100vw - 40px)); }
+/* the end screen: the film behind it blurs and dims as it comes in, so the buttons and links read cleanly */
+.outro::before { content: ''; position: absolute; left: 50%; top: 50%; width: 300vw; height: 300vh; transform: translate(-50%, -50%); z-index: -1; pointer-events: none;
+  background: rgba(4, 6, 10, calc(var(--p) * 0.5)); }
+.stage[data-end] .canvas, .stage[data-end] .tags, .stage[data-end] .hudLeft, .stage[data-end] .altBox { filter: blur(calc(var(--end, 0) * 10px)); }
 
 .line {
   --q: clamp(0, calc(var(--p) * 1.9 - var(--i, 0) * 0.17), 1);
@@ -232,8 +236,10 @@
 .ctaPrimary::after { content: '→'; transition: transform 180ms ease; }
 .ctaPrimary:hover { transform: translateY(-2px); box-shadow: 0 14px 50px rgba(245, 147, 63, 0.42); }
 .ctaPrimary:hover::after { transform: translateX(3px); }
-.ctaGhost { padding: 14px 22px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); color: var(--ink); text-decoration: none; font-size: 15px; transition: border-color 180ms ease, background 180ms ease; }
-.ctaGhost:hover { border-color: rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.05); }
+.ctaGhost { display: inline-flex; align-items: center; gap: 10px; padding: 15px 24px; border-radius: 999px; background: #f4f5f7; color: #0b0d12; font-weight: 680; font-size: 15px; text-decoration: none; box-shadow: 0 10px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.6); transition: transform 180ms ease, background 180ms ease; }
+.ctaGhost::after { content: '→'; transition: transform 180ms ease; }
+.ctaGhost:hover { transform: translateY(-2px); background: #fff; }
+.ctaGhost:hover::after { transform: translateX(3px); }
 .ctaMain, .ctaMore { justify-content: center; }
 .ctaNote { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; color: var(--ink-3); }
 
@@ -448,3 +454,30 @@
 .socialEnd { display: flex; justify-content: center; }
 @media (max-width: 1180px) { .stage .legal { display: none; } .legalEnd { display: flex; justify-content: center; } }
 @media (max-width: 640px) { .legalEnd { margin-top: -10px; } .socialEnd { margin: -8px 0; } .navGit { padding: 0 10px; } .navGit span { display: none; } }
+
+/* the story pages (/game, /models, /aircraft) in the nav; on narrow screens they live in the footer only */
+.navStory { display: inline-flex; align-items: center; gap: 2px; }
+@media (max-width: 760px) { .navStory { display: none; } }
+
+/* the nav, larger and clearer (2026-11-26): taller bar, bigger brand, links and Play, brighter chapter readout */
+.nav { height: 84px; padding: 0 clamp(18px, 3.4vw, 48px); background: linear-gradient(180deg, rgba(4, 5, 10, 0.92), rgba(4, 5, 10, 0)); }
+.brand { gap: 12px; font-size: 18px; font-weight: 700; letter-spacing: 0.01em; }
+.brand svg { width: 32px; height: 32px; }
+.navMid { gap: 18px; font-size: 13px; letter-spacing: 0.14em; color: var(--ink-2); }
+.live { gap: 9px; color: var(--ink); font-weight: 600; }
+.live i { width: 9px; height: 9px; }
+.navIdx { color: var(--ink); }
+.navName { min-width: 120px; font-weight: 600; }
+.navEnd { gap: 6px; }
+.navGit { min-height: 46px; padding: 0 16px; font-size: 15px; font-weight: 600; }
+.navGit svg { width: 22px; height: 22px; }
+.navCta { padding: 13px 26px; font-size: 15.5px; font-weight: 700; margin-left: 6px; box-shadow: 0 4px 18px rgba(245, 147, 63, 0.28); }
+.tx { top: clamp(92px, 12vh, 124px); }
+@media (max-width: 640px) {
+  .nav { height: 68px; }
+  .brand { font-size: 16px; }
+  .brand svg { width: 28px; height: 28px; }
+  .navGit { min-height: 42px; padding: 0 10px; }
+  .navCta { padding: 11px 20px; font-size: 15px; }
+  .tx { top: 74px; }
+}

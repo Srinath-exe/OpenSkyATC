@@ -1,0 +1,58 @@
+.page { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; background: #fbfaf8; color: #141414; }
+.sans { font-family: 'DM Sans', system-ui, sans-serif; }
+.slab { font-family: 'Alfa Slab One', Georgia, serif; font-weight: 400; letter-spacing: -0.02em; }
+.head { max-width: 1240px; margin: 0 auto; padding: 22px 20px 10px; }
+.titleRow { display: flex; align-items: center; justify-content: space-between; min-height: 38px; }
+.home { color: #141414; font-weight: 600; font-size: 14px; text-decoration: none; opacity: .7; }
+.home:hover { opacity: 1; }
+.backBtn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px 9px 13px; border: 1px solid rgba(0,0,0,.1); border-radius: 999px; background: #fff; color: #141414; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .2s, transform .2s; }
+.backBtn:hover { background: #f1efea; transform: translateX(-2px); }
+.backBtn:focus-visible, .segBtn:focus-visible, .chip:focus-visible, .card:focus-visible, .livery:focus-visible, .search:focus-visible { outline: 2px solid #141414; outline-offset: 2px; }
+.h1 { font-family: 'Alfa Slab One', Georgia, serif; font-weight: 400; font-size: clamp(56px, 11vw, 132px); line-height: .9; letter-spacing: -0.03em; margin: 18px 0 10px; }
+.h2 { font-family: 'Alfa Slab One', Georgia, serif; font-weight: 400; font-size: clamp(30px, 5vw, 54px); line-height: 1; letter-spacing: -0.02em; margin: 0 0 6px; }
+.lead { margin: 0; color: #5d5a55; font-size: 15px; line-height: 1.5; max-width: 62ch; }
+.groupHead { display: flex; align-items: center; gap: 18px; margin: 18px 0 4px; }
+.bigCode { font-size: 64px; line-height: 1; color: #141414; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 20px; }
+.seg { display: inline-flex; padding: 4px; background: #efede8; border-radius: 999px; }
+.segBtn { border: 0; background: transparent; padding: 9px 18px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; color: #6b6760; cursor: pointer; transition: background .2s, color .2s; }
+.segBtn[aria-selected='true'] { background: #141414; color: #fff; }
+.search { flex: 1 1 240px; min-width: 0; max-width: 420px; height: 42px; padding: 0 16px; border: 1px solid rgba(0,0,0,.12); border-radius: 999px; background: #fff; font: inherit; font-size: 15px; color: #141414; }
+.chips { display: flex; gap: 6px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; border: 1px solid rgba(0,0,0,.12); background: #fff; color: #3d3a35; padding: 7px 14px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.chip[aria-pressed='true'] { background: #141414; border-color: #141414; color: #fff; }
+.sep { flex: none; width: 1px; margin: 4px 6px; background: rgba(0,0,0,.14); }
+.main { max-width: 1240px; margin: 0 auto; padding: 14px 20px 80px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 150px; padding: 18px 16px 16px; border: 1px solid rgba(0,0,0,.08); border-radius: 14px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow: hidden; transition: transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s; animation: rise .45s cubic-bezier(.2,.7,.2,1) both; }
+.card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px -16px rgba(0,0,0,.35); }
+.stripe { position: absolute; left: 0; right: 0; top: 0; height: 5px; }
+.cardTop { display: flex; align-items: center; min-height: 48px; margin-bottom: 4px; }
+.cardName { font-weight: 700; font-size: 16px; line-height: 1.25; }
+.cardMeta { font-size: 13px; color: #6b6760; line-height: 1.4; }
+.logo { display: inline-flex; align-items: center; }
+.logo img { height: 100%; width: auto; max-width: 150px; object-fit: contain; }
+.mono { display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; color: #fff; font-weight: 700; letter-spacing: .02em; }
+.typeCode { font-size: 46px; line-height: 1; margin-bottom: 6px; }
+.logoRow { display: flex; gap: 10px; align-items: center; margin-top: auto; padding-top: 10px; min-height: 30px; }
+.logoRow img { height: 20px; width: auto; max-width: 64px; object-fit: contain; }
+.liveries { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.livery { position: relative; display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: .78; padding: 16px; border: 0; border-radius: 14px; color: #141414; font: inherit; text-align: left; cursor: pointer; overflow: hidden; transition: transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s; animation: rise .45s cubic-bezier(.2,.7,.2,1) both; }
+.livery:hover { transform: translateY(-4px) scale(1.01); box-shadow: 0 18px 40px -18px rgba(0,0,0,.45); }
+.livBand { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; clip-path: polygon(0 30%, 100% 0, 100% 100%, 0 100%); opacity: .95; }
+.livCode { position: relative; font-size: clamp(54px, 7vw, 78px); line-height: .9; }
+.livFoot { position: relative; display: flex; align-items: center; gap: 10px; color: #fff; }
+.livFoot b { display: block; font-size: 15px; line-height: 1.25; }
+.livFoot i { display: block; font-style: normal; font-size: 12px; opacity: .8; }
+.livFoot .logo, .livFoot .mono { background: #fff; border-radius: 6px; padding: 3px 5px; }
+.skel { background: linear-gradient(90deg, #f0eee9, #f7f5f1, #f0eee9); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+.empty { padding: 40px 0; color: #6b6760; }
+.story { position: fixed; inset: 0; z-index: 50; animation: storyIn .42s cubic-bezier(.2,.7,.2,1) both; }
+.storyOut { animation: storyOut .26s cubic-bezier(.5,0,.75,0) both; }
+@keyframes storyIn { from { opacity: 0; transform: scale(.97) translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes storyOut { to { opacity: 0; transform: scale(.98) translateY(10px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .card, .livery, .story, .storyOut { animation: none; } }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr 1fr; gap: 10px; } .card { min-height: 132px; padding: 14px 12px 12px; } .livCode { font-size: 46px; } .h1 { margin-top: 10px; } }

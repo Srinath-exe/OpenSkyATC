@@ -78,6 +78,10 @@ export const ATC_AIRPORTS: Record<string, { center: [number, number]; groundZoom
 // ──────────────────────────────────────────────────────────────────────────────
 export type Position = PlayerPosition;
 
+/** How an AI controller is named in the logs: "AI approach", not "AI APP". */
+const AI_POS_NAME: Record<string, string> = { APP: 'approach', TWR: 'tower', GND: 'ground', DEP: 'departure', EXT: 'centre' };
+export function aiName(tag: string | undefined): string { return tag ? `AI ${AI_POS_NAME[tag] ?? tag.toLowerCase()}` : 'AI'; }
+
 export interface RadioLine {
   key: number;
   who: 'ATC' | 'PILOT' | 'SYS' | 'AI' | 'LLM';
@@ -849,6 +853,33 @@ class SimStore implements TestApiHost {
       this.radio = [...this.radio.slice(0, i), next, ...this.radio.slice(i + 1)];
       return;
     }
+  }
+
+  /** A call the crew could not take (voice not understood, or read two ways): what they hold for "affirm", for 45 s. */
+  pendingConfirm: { callsign: string; line: string; until: number } | null = null;
+
+  /** The crew asking the controller, voiced like a readback: "say again", or "confirm ..." for a call that could be read
+   *  more than one way. A call the voice chain is unsure of is answered on the radio the way a pilot would, not with an
+   *  error box. `confirm` is the command line they will fly if the controller says "affirm". */
+  pilotAsk(callsign: string | null, text: string, confirm?: string): void {
+    const e = this.engine; if (!e) return;
+    const a = callsign ? e.aircraft.find((x) => x.callsign === callsign) : undefined;
+    this.pendingConfirm = callsign && confirm ? { callsign, line: confirm, until: Date.now() + 45_000 } : null;
+    this.pushLine({ who: 'PILOT', at: e.time, text, callsign: callsign ?? undefined, position: a?.onFrequency });
+    sound.play('request');
+    this.speak(text, 'PILOT', callsign ?? this.lastCallsign ?? undefined, a?.onFrequency);
+  }
+
+  /** The controller's answer to a "confirm ...?": "affirm" / "correct" flies the held line, "negative" drops it. Returns the
+   *  line to send, '' when it was a "negative", or null when the call is not an answer. */
+  answerConfirm(transcript: string): string | null {
+    const p = this.pendingConfirm; if (!p || Date.now() > p.until) { this.pendingConfirm = null; return null; }
+    const t = transcript.toLowerCase().replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim();
+    const yes = /^(\S+ ){0,4}(affirm(ative)?|correct|that'?s correct|that is correct|yes|confirmed?|affirm that)( \S+){0,3}$/.test(t) && !/\b(climb|descend|heading|turn|speed|taxi|cross|runway|cleared|contact|squawk|hold|line up)\b/.test(t);
+    const no = /^(\S+ ){0,4}(negative|no|incorrect|wrong)( \S+){0,3}$/.test(t) && !/\b(climb|descend|heading|turn|speed|taxi|cross|runway|cleared|contact|squawk|hold|line up)\b/.test(t);
+    if (!yes && !no) return null;
+    this.pendingConfirm = null;
+    return yes ? p.line : '';
   }
 
   private pushLine(l: Omit<RadioLine, 'key'>): RadioLine {

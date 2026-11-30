@@ -47,7 +47,11 @@ const nextConfig = {
       { source: '/:path*', headers: [
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      ] },
+      // framing: only this site, except /embed/* (the fleet card on the author's portfolio)
+      { source: '/((?!embed/).*)', headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }] },
+      { source: '/embed/:path*', headers: [{ key: 'Content-Security-Policy', value: "frame-ancestors 'self' https://srinath.aeon-labs.site http://127.0.0.1:8197" }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+      { source: '/:path*', headers: [
         { key: 'Strict-Transport-Security', value: 'max-age=15552000' },
         { key: 'Permissions-Policy', value: 'microphone=(self), display-capture=(self), camera=(), geolocation=(), payment=(), usb=()' },
       ] },

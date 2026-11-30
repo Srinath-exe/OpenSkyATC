@@ -1,0 +1,22 @@
+{
+ "fp32": {
+  "exact": 0.93,
+  "callsign": 0.96,
+  "say_again_tp": 16,
+  "say_again_fp": 2,
+  "say_again_fn": 1,
+  "ms_p50": 47.0,
+  "ms_p95": 87.9,
+  "n": 300
+ },
+ "int8-rowwise": {
+  "exact": 0.93,
+  "callsign": 0.96,
+  "say_again_tp": 16,
+  "say_again_fp": 2,
+  "say_again_fn": 1,
+  "ms_p50": 43.2,
+  "ms_p95": 71.0,
+  "n": 300
+ }
+}

@@ -14,11 +14,11 @@ import type { VoiceEngine } from '@/lib/voice/recognizer';
 export type ModelId = 's1' | 'stt' | 'tts';
 /** Where our speech model's files are served from, and the Cache Storage they are kept in once downloaded (the worker
  *  public/voice/atc-asr-worker.js reads the same cache). */
-export const STT_DIR = process.env.NEXT_PUBLIC_STT_MODEL_BASE || '/models/stt/parakeet-110m-atc-v1/';   // a CDN can serve it (set the env)
+export const STT_DIR = process.env.NEXT_PUBLIC_STT_MODEL_BASE || '/models/stt/parakeet-110m-atc-v2/';   // a CDN can serve it (set the env)
 export const MODEL_CACHE = 'skycontrol-models-v1';
 /** The version this build ships of each model; the update channel (updates.ts) may name a newer one. */
-const BUILT: Record<ModelId, string> = { s1: S1_MODEL_URL.split('/').pop()!, stt: '2026-11-11', tts: 'v1.2' };
-const BUILT_ALIASES: Record<ModelId, string[]> = { s1: [], stt: ['v1'], tts: [] };
+const BUILT: Record<ModelId, string> = { s1: S1_MODEL_URL.split('/').pop()!, stt: '2026-11-28', tts: 'v1.2' };
+const BUILT_ALIASES: Record<ModelId, string[]> = { s1: [], stt: [], tts: [] };
 /** The newest version of each model. */
 export const MODEL_VERSION: Record<ModelId, string> = new Proxy(BUILT, { get: (t, id: ModelId) => releases()[id]?.version ?? t[id] });
 /** The speech model's folder: the one installed on this device, else the newest. */
@@ -72,11 +72,36 @@ export function useModels() { return useSyncExternalStore(subscribe, () => { hyd
 // ── voice preferences, shared by every settings view (one store, so two views never disagree) ──
 const vsubs = new Set<() => void>();
 let vsnap: { engine: VoiceEngine; pilot: 'neural' | 'browser' } | null = null;
-function readVoice() { return { engine: readJson<VoiceEngine>(LS.voiceEngine, 'server'), pilot: readJson<'neural' | 'browser'>(LS.pilotVoice, 'neural') === 'browser' ? 'browser' as const : 'neural' as const }; }
+/** The speech engine the player picked in Settings, or null when they never picked one (then the default applies). */
+const chosenEngine = (): VoiceEngine | null => readJson<VoiceEngine | null>(LS.voiceEngine, null);
+/** 2 s of audio slower than this on the device's CPU: the server hears this player better (sooner). */
+const SLOW_STT_MS = 1500;
+/** The default speech engine in a browser: this device, once the speech model is downloaded and fast enough here;
+ *  until then the server (same model) hears the calls while the model downloads in the background (autoSpeechOnDevice). */
+export function defaultVoiceEngine(): VoiceEngine {
+  hydrate(); const st = states.stt;
+  return st.state === 'ready' && (st.runMs == null || st.runMs < SLOW_STT_MS) ? 'local' : 'server';
+}
+function readVoice() { return { engine: chosenEngine() ?? defaultVoiceEngine(), pilot: readJson<'neural' | 'browser'>(LS.pilotVoice, 'neural') === 'browser' ? 'browser' as const : 'neural' as const }; }
 export function useVoicePrefs() {
   return useSyncExternalStore((f) => { vsubs.add(f); return () => { vsubs.delete(f); }; }, () => (vsnap ??= readVoice()), () => ({ engine: 'server' as VoiceEngine, pilot: 'neural' as const }));
 }
 export function setVoiceEngine(v: VoiceEngine) { writeJson(LS.voiceEngine, v); vsnap = readVoice(); for (const f of vsubs) f(); window.setTimeout(() => window.dispatchEvent(new Event(EV_VOICE_ENGINE)), 0); }
+/** No speech engine picked and the model not here yet: download it in the background (once per page, after the map
+ *  has had its turn, and not on Data Saver, a 2G/3G connection or a device under 4 GB), then every view and the radio
+ *  switch to it. Afterwards the game hears the player on this device, offline. */
+let autoTried = false;
+export function autoSpeechOnDevice(): void {
+  if (autoTried || typeof window === 'undefined') return; autoTried = true; hydrate();
+  if (chosenEngine() || states.stt.state === 'ready') return;
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
+  if (nav.connection?.saveData || /2g|3g/.test(nav.connection?.effectiveType ?? '') || (nav.deviceMemory != null && nav.deviceMemory < 4)) return;
+  window.setTimeout(async () => {
+    if (chosenEngine() || states.stt.state === 'ready') return;
+    try { await navigator.storage?.persist?.(); } catch { /* not offered */ }
+    await downloadModel('stt');
+  }, 12000);
+}
 export function setPilotVoice(v: 'neural' | 'browser') { writeJson(LS.pilotVoice, v); vsnap = readVoice(); for (const f of vsubs) f(); }
 
 // ── downloads ──
@@ -140,7 +165,10 @@ export async function downloadModel(id: ModelId): Promise<boolean> {
       let bytes = 0; files.forEach((f) => { bytes += f.total || f.loaded; });
       put(id, { state: 'ready', progress: 1, bytes: bytes || states.stt.bytes, loadMs: out[0]?.ms ?? null, runMs: out[1]?.ms ?? null, device: out[0]?.device ?? out[1]?.device ?? '', at: Date.now() });
     }
-    put(id, { version: MODEL_VERSION[id] }); save(); return true;
+    put(id, { version: MODEL_VERSION[id] }); save();
+    // speech by default: no engine picked, so the radio and every settings view move to this device now
+    if (id === 'stt' && !chosenEngine()) { vsnap = readVoice(); for (const f of vsubs) f(); window.setTimeout(() => window.dispatchEvent(new Event(EV_VOICE_ENGINE)), 0); }
+    return true;
   } catch (e) {
     put(id, { state: 'error', message: String((e as Error).message || e).slice(0, 160) }); return false;
   } finally { running.delete(id); }
@@ -173,8 +201,8 @@ export async function measureServer(): Promise<number | null> {
   ts.sort((a, b) => a - b); net = { rttMs: ts.length ? Math.round(ts[Math.floor(ts.length / 2)]) : null, at: Date.now() }; emit(); return net.rttMs;
 }
 
-/** Everything on this device: download all three, switch the pilot voices to it (and speech too only when asked: the
- *  on-device recogniser is much less accurate than the server's), ask the browser to keep the files. */
+/** Everything on this device: download all three, switch the pilot voices to it (speech follows by default once its
+ *  model is here; `speech` picks it outright), ask the browser to keep the files. */
 export async function goOnDevice(opts: { speech?: boolean } = {}): Promise<void> {
   try { await navigator.storage?.persist?.(); } catch { /* not offered */ }
   for (const m of MODELS) if (states[m.id].state !== 'ready') await downloadModel(m.id);

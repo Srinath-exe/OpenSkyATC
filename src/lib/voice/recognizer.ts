@@ -105,7 +105,7 @@ export function createLocalRecognizer(onStatus?: (s: LocalStatus) => void, model
   const mic = createMicCapture();
   let names: string[] = [];
   // the live transcript: while the key is held, what was said so far is decoded again every ~0.7 s (one at a time)
-  const live = new Set<number>(); let busy = false, recording = false, liveTimer: number | null = null
+  const live = new Set<number>(); let busy = false, recording = false, liveTimer: number | null = null, last: Float32Array | null = null
   const liveTick = () => {
     if (!recording || busy || status.state !== 'ready' || !self.onLive) return
     const audio = mic.peek(); if (!audio || audio.length < 16000 * 0.5) return
@@ -119,6 +119,7 @@ export function createLocalRecognizer(onStatus?: (s: LocalStatus) => void, model
     onError: null,
     alternatives: [],
     setHints(n: string[]) { names = n.slice(0, 40); },
+    lastAudio: async () => last,
     start() {
       self.alternatives = [];
       recording = true; busy = false; if (liveTimer) window.clearInterval(liveTimer); liveTimer = window.setInterval(liveTick, 700)
@@ -128,9 +129,10 @@ export function createLocalRecognizer(onStatus?: (s: LocalStatus) => void, model
     },
     async stop() {
       recording = false; if (liveTimer) { window.clearInterval(liveTimer); liveTimer = null }
-      const audio = await mic.stop();
+      const audio = await mic.stop(); last = null;
       if (audio.length < 16000 * 0.25) return '';
       if (isSilent(audio)) { self.onError?.(silentMessage()); return ''; }
+      last = audio.slice();   // (kept for a call the player gives to training: the worker gets this one)
       self.onPartial?.('Transcribing…');
       const id = nextId++;
       return new Promise<string>((resolve) => { pending.set(id, resolve); worker.postMessage({ type: 'transcribe', id, audio, names }, [audio.buffer]); });

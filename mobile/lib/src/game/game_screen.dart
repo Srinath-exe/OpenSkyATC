@@ -13,12 +13,16 @@ import 'package:flutter/services.dart';
 import '../audio/sfx.dart';
 import '../core/models.dart';
 import '../ui/theme.dart';
-import 'airport_map.dart';
+import 'airport_map_view.dart';
 import 'fleet.dart';
 import 'game_controller.dart';
 import 'layouts.dart';
 import 'radar_view.dart';
 import '../ui/about_screen.dart';
+import '../net/donate.dart';
+import '../net/report.dart';
+import '../ui/donate_panel.dart';
+import '../ui/report_sheet.dart';
 import 'voice.dart';
 
 class GameScreen extends StatefulWidget {
@@ -54,6 +58,15 @@ class _GameScreenState extends State<GameScreen> {
     super.initState();
     g.addListener(_changed);
     _setRadar(g.config.position == 'approach');
+    // what a report carries from the shift: where, which seat, and the last radio lines
+    Reports.I.game = () async {
+      final radio = await g.fullRadio();
+      final last = radio.length > 20 ? radio.sublist(radio.length - 20) : radio;
+      return {
+        'sim': {'icao': g.config.icao, 'position': g.ui?.position ?? g.config.position, 'paused': g.ui?.paused, 'ai': g.myAi, 'course': g.course},
+        'radio': [for (final l in last) {'who': l.who, 'text': l.text.length > 200 ? l.text.substring(0, 200) : l.text, 'at': l.at}],
+      };
+    };
   }
 
   void _setRadar(bool on) {
@@ -65,6 +78,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void dispose() {
     g.removeListener(_changed);
+    Reports.I.game = null;
     super.dispose();
   }
 
@@ -224,6 +238,14 @@ class _GameScreenState extends State<GameScreen> {
           showRunways(context, g);
         },
         onAbout: () => showAbout(context, version: widget.version),
+        onReport: () {
+          Navigator.pop(ctx);
+          showReport(context, screen: g.course ? 'course' : 'game');
+        },
+        onDonate: () {
+          Navigator.pop(ctx);
+          showDonate(context);
+        },
       ),
     );
   }
@@ -1821,9 +1843,9 @@ class _VolumesState extends State<_Volumes> {
 }
 
 class _Menu extends StatelessWidget {
-  const _Menu({required this.game, required this.onLeave, required this.onSpeechModel, required this.onLog, required this.onRunways, required this.onAbout});
+  const _Menu({required this.game, required this.onLeave, required this.onSpeechModel, required this.onLog, required this.onRunways, required this.onAbout, required this.onReport, required this.onDonate});
   final GameController game;
-  final VoidCallback onLeave, onSpeechModel, onLog, onRunways, onAbout;
+  final VoidCallback onLeave, onSpeechModel, onLog, onRunways, onAbout, onReport, onDonate;
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -1915,6 +1937,20 @@ class _Menu extends StatelessWidget {
                     Navigator.pop(context);
                     onAbout();
                   },
+                ),
+                row(
+                  Icons.flag_outlined,
+                  'Report a problem',
+                  sub: 'With a screenshot and a voice note if you like',
+                  trailing: const Icon(Icons.chevron_right_rounded, color: AtcColors.muted),
+                  onTap: onReport,
+                ),
+                row(
+                  Icons.volunteer_activism_outlined,
+                  'Help train the speech model',
+                  sub: Donations.I.donating ? 'On: your calls are given' : 'Off unless you turn it on',
+                  trailing: const Icon(Icons.chevron_right_rounded, color: AtcColors.muted),
+                  onTap: onDonate,
                 ),
                 row(
                   Icons.add_road_rounded,

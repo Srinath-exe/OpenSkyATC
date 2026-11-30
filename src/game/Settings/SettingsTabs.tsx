@@ -28,6 +28,7 @@ import { downloadModel, setPilotVoice, setVoiceEngine, useModels, useVoicePrefs 
 import { ModelsPanel } from './ModelsPanel'
 import { KeyBindings, KeyCapture } from './KeyBindings'
 import { AudioDevices, VoiceTest } from './VoiceTest'
+import { DonateVoice } from './DonateVoice'
 import s from './SettingsTabs.module.css'
 import { openReport } from '../Report/Report'
 import { mapboxAvailable, setMapEngine, useMapEngine } from '@/components/atc/MapboxMap/engine'
@@ -213,8 +214,8 @@ function SttDownload({ onDone, onCancel }: { onDone: () => void; onCancel: () =>
 }
 const engineOptions = (): MenuOption<VoiceEngine>[] => [
   ...(nativeSpeechAvailable() ? [{ value: 'native' as const, label: 'Phone', description: 'The OpenATC app transcribes on this phone; audio never leaves it' }] : []),
-  { value: 'server', label: 'ATC-ASR · Server', description: 'Our model, fine-tuned on ATC speech, on this game\'s server with the callsigns on frequency as hints. Text ~0.3 s after you let go; audio not stored' },
-  { value: 'local', label: 'ATC-ASR · This device', description: 'The same model downloaded to this device (136 MB, once): works offline and your voice never leaves it. Manage it under AI models' },
+  { value: 'server', label: 'ATC-ASR · Server', description: 'Our model, fine-tuned on ATC speech, on this game\'s server with the callsigns on frequency as hints. Text ~0.3 s after you let go; audio not stored. Hears you while the on-device model downloads' },
+  { value: 'local', label: 'ATC-ASR · This device', description: 'The default: the same model downloaded to this device (136 MB, once, in the background): works offline and your voice never leaves it. Manage it under AI models' },
   { value: 'browser', label: 'Browser (Google)', description: 'The built-in recogniser (Chrome sends audio to Google); often mishears aviation words' },
 ]
 function VoiceInput() {
@@ -239,6 +240,7 @@ function VoiceInput() {
       </Group>
       <AudioDevices />
       <VoiceTest />
+      <DonateVoice />
       <Group title="Commands">
         <ListRow flush title="Typed commands transmit on Enter" subtitle="Off shows the parsed command for review first" trailing={<Mirror on={st.typedInstant}><Toggle checked={st.typedInstant} onChange={(v) => set({ typedInstant: v })} testId="set-typed-instant" /></Mirror>} />
         <ListRow flush title="Instant vectors" subtitle="Drag-to-heading on the map transmits without a confirm step" trailing={<Mirror on={st.instantVectors}><Toggle checked={st.instantVectors} onChange={(v) => set({ instantVectors: v })} testId="set-instant-vectors" /></Mirror>} />

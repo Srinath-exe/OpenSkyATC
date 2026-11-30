@@ -14,6 +14,7 @@
 // ============================================================
 import { screenDpr } from '@/lib/dpr';
 import React, { useEffect, useRef, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { cloudGate, wheelPush } from '@/components/atc/cloudGate';
 import { sim, useSim, useSimVersion } from '../simStore';
 import type { SimEngine } from '@/lib/sim/engine';
@@ -35,6 +36,8 @@ import { paint, ilsUnderCursor, newCompass, COMPASS_R } from './render';
 import type { Frame, HitGeometry, Measure, HeadingDrag, ProjectedRoute } from './render';
 import { magnetic, trueFromMag, hdg3, bearingTrue, distNM } from './geometry';
 import { installRadarApi } from './api';
+import { Basemap, MAP_LOOKS } from './basemap';
+import type { MapLook } from './basemap';
 import type { ApproachViewApi, RangePreset } from './api';
 
 // ── constants ──────────────────────────────────────────────────────────────────
@@ -124,6 +127,10 @@ class RadarController {
   readonly ui = new ViewStore();
   readonly els: Els = { bubble: null, tooltip: null, dragPill: null, edge: null, edgeIcon: null, live: null, measures: [] };
   reducedMotion = false;
+  /** Experimental looks (sandbox builds only): the map under the scope, and the traffic as top-view pictures. */
+  basemap: Basemap | null = null;
+  look: MapLook = readLook();
+  realAc = readReal();
 
   private history = new PositionHistory();
   private placer = new LabelPlacer();
@@ -155,6 +162,7 @@ class RadarController {
   mount(wrap: HTMLDivElement, canvas: HTMLCanvasElement): void {
     this.wrap = wrap; this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    if (RADAR_LAB) { this.basemap = new Basemap(wrap); void this.basemap.setLook(this.look); }
     this.theme = readTheme(wrap);
     this.dpr = Math.min(screenDpr(), 2);
     this.resize();
@@ -175,6 +183,7 @@ class RadarController {
 
   unmount(): void {
     cancelAnimationFrame(this.raf); this.raf = 0;
+    this.basemap?.destroy(); this.basemap = null;
     this.ro?.disconnect(); this.ro = null;
     this.canvas?.removeEventListener('wheel', this.onWheel);
     window.removeEventListener('keydown', this.onWindowKey, true);
@@ -263,6 +272,7 @@ class RadarController {
     }
     const followed = this.cam.follow != null ? e.byId(this.cam.follow) : undefined;
     this.cam.step(now, dtMs, followed ? followed.pos : null);
+    this.basemap?.sync(this.cam, e.proj);
     if (this.cam.follow != null && !followed) { this.cam.follow = null; this.ui.patch({ follow: false }); }
 
     this.history.update(e.aircraft, e.time);
@@ -279,6 +289,7 @@ class RadarController {
       alerts: sim.alerts(), stageOf: (a) => sim.stageOf(a), drag: this.drag,
       draftHeading: draft && draft.kind === 'heading' ? { id: draft.id, hdgTrue: draft.hdgTrue, dir: draft.dir } : null,
       measures: this.ui.state.measures, liveMeasure: this.liveMeasure, reducedMotion: this.reducedMotion, compass: this.compass,
+      scrim: this.basemap?.scrim ?? null, realAc: RADAR_LAB && this.realAc,
     };
     this.hit = paint(frame);
     this.updateOverlays(e, this.hit);
@@ -825,6 +836,7 @@ export default function ApproachView() {
       />
       <CornerChip ctrl={ctrl} />
       <Toolbar ctrl={ctrl} />
+      {RADAR_LAB ? <LayerPicker ctrl={ctrl} /> : null}
       {noAirspace && icao ? <div className={styles.note} data-testid="radar-no-airspace"><Icon name="info" size={14} />No radar airspace for {icao} — arrivals join on short final</div> : null}
       {measures.map((_, i) => (
         <button
@@ -879,6 +891,60 @@ function CornerChip({ ctrl }: { ctrl: RadarController }) {
 const PRESETS: Array<{ id: RangePreset; label: string; title: string }> = [
   { id: '30', label: '30', title: 'Full airspace' }, { id: '15', label: '15', title: '15 nm' }, { id: '10', label: '10', title: '10 nm' }, { id: 'final', label: 'FNL', title: 'Final approach area' },
 ];
+// ── experimental looks (sandbox builds): map under the scope, top-view aircraft ──
+const RADAR_LAB = process.env.NODE_ENV !== 'production';
+const LOOK_KEY = 'openatc.radarLook', REAL_KEY = 'openatc.radarRealAc';
+function readLook(): MapLook { try { const v = localStorage.getItem(LOOK_KEY) as MapLook | null; return v && MAP_LOOKS.some(l => l.id === v && !l.off) ? v : 'classic'; } catch { return 'classic'; } }
+function readReal(): boolean { try { return localStorage.getItem(REAL_KEY) === '1'; } catch { return false; } }
+/** Bottom left, like a map app's layer picker: a tile showing the current map opens a row of picture tiles; beside it,
+ *  the aircraft as real top-view pictures or as the classic arrow. */
+function LayerPicker({ ctrl }: { ctrl: RadarController }) {
+  const [look, setLook] = React.useState<MapLook>(ctrl.look);
+  const [real, setReal] = React.useState(ctrl.realAc);
+  const [open, setOpen] = React.useState(false);
+  const box = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null);
+  // the tiles open upward over everything (the flight board included), so they live in a portal placed by the button
+  const [at, setAt] = React.useState<{ left: number; bottom: number } | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const r = box.current?.getBoundingClientRect(); if (r) setAt({ left: r.left, bottom: window.innerHeight - r.top + 10 });
+    const away = (e: PointerEvent) => { const n = e.target as Node; if (!box.current?.contains(n) && !panel.current?.contains(n)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('pointerdown', away); window.addEventListener('keydown', esc);
+    return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', esc); };
+  }, [open]);
+  const pick = (l: MapLook) => { ctrl.look = l; setLook(l); setOpen(false); void ctrl.basemap?.setLook(l); try { localStorage.setItem(LOOK_KEY, l); } catch { /* private mode */ } };
+  const setAc = (v: boolean) => { ctrl.realAc = v; setReal(v); try { localStorage.setItem(REAL_KEY, v ? '1' : '0'); } catch { /* private mode */ } };
+  const thumb = (id: MapLook) => <span className={styles.layerPic} data-look={id}>{id !== 'satellite' ? <img src={`/radar/look-${id}.webp`} alt="" /> : null}</span>;
+  return (
+    <div ref={box} className={styles.layers} data-testid="radar-layers">
+      <button type="button" className={styles.layerMain} aria-expanded={open} aria-haspopup="listbox" title="Map type" data-testid="radar-look" onClick={() => setOpen(o => !o)}>
+        {thumb(look)}
+        <span className={styles.layerMainLabel}><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden><path d="M12 3 2 8l10 5 10-5-10-5Zm-8.2 9L2 13l10 5 10-5-1.8-1-8.2 4.1L3.8 12Zm0 4L2 17l10 5 10-5-1.8-1-8.2 4.1L3.8 16Z" fill="currentColor" /></svg>Layers</span>
+      </button>
+      {open && at ? createPortal(
+        <div ref={panel} className={styles.layerPanel} style={{ left: at.left, bottom: at.bottom }} role="listbox" aria-label="Map under the radar">
+          {MAP_LOOKS.map(l => (
+            <button key={l.id} type="button" role="option" aria-selected={look === l.id} disabled={l.off} title={l.title} className={styles.layerOpt} data-testid={`radar-look-${l.id}`} onClick={() => pick(l.id)}>
+              {thumb(l.id)}<span>{l.label}</span>{l.off ? <em>Soon</em> : null}
+            </button>
+          ))}
+        </div>, document.body,
+      ) : null}
+      <div className={styles.acToggle} role="group" aria-label="Aircraft">
+        <button type="button" aria-pressed={real} title="Aircraft as top-view pictures, at true size" data-testid="radar-real-ac" onClick={() => setAc(true)}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path d="M12 2c.8 0 1.3.9 1.3 2.2v4.9l7.7 4.6v2l-7.7-2.3v4.4l2.2 1.7v1.6L12 20.2l-3.5.9v-1.6l2.2-1.7v-4.4L3 15.7v-2l7.7-4.6V4.2C10.7 2.9 11.2 2 12 2Z" fill="currentColor" /></svg>
+          <span>Real</span>
+        </button>
+        <button type="button" aria-pressed={!real} title="Aircraft as the classic radar arrow" data-testid="radar-arrow-ac" onClick={() => setAc(false)}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path d="M12 3 19 20l-7-4-7 4 7-17Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+          <span>Arrow</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Toolbar({ ctrl }: { ctrl: RadarController }) {
   const follow = useUi(ctrl, s => s.follow);
   const measureTool = useUi(ctrl, s => s.measureTool);

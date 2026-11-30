@@ -7,11 +7,11 @@
 import * as React from 'react';
 import Link from 'next/link';
 import s from './landing.module.css';
-import { RadarLoader } from './RadarLoader';
+import { FlapLoader } from './FlapLoader';
 import { LogoMark } from '@/design/LogoMark'
 import { LegalLinks } from '../_lib/SiteFooter'
 import { SocialIcon, SocialLinks } from '../_lib/SocialLinks'
-import { RELEASES_URL, REPO_URL } from '../_lib/site'
+import { REPO_URL } from '../_lib/site'
 
 const BASE = '/landing/sfo';
 /** A portrait screen (phones, tablets held upright) plays the 1080 x 1920 cut. */
@@ -35,7 +35,7 @@ const unwarp = (u: number) => { const x = Math.min(1, Math.max(0, u)) * CUM[480]
 const SITE = {
   icao: 'KSFO', iata: 'SFO', arr: '28R', dep: '1R', clock: 3 * 3600 + 41 * 60 + 12,
   atis: 'ATIS B · WIND 280/16 · ILS 28R · DEP 1R',
-  stats: [[4, 'runways'], [246, 'taxiways'], [295, 'stands'], [177, 'hold-short points']] as [number, string][],
+  stats: [[6, 'airports'], [26, 'runways'], [2346, 'stands'], [1214, 'hold-short points']] as [number, string][],
   approach: ['ASA331 HDG 250 THEN DESCEND 3000', 'DAL40 CLEARED ILS 28R', 'DAL40 CONTACT TOWER'],
   land: ['Delta four-zero, wind two-eight-zero at one-six, runway two-eight right, cleared to land.', 'Cleared to land two-eight right, Delta four-zero.'],
   push: 'ETD24 PUSHBACK APPROVED',
@@ -56,7 +56,7 @@ interface Tracks {
 // when each controller's taxi instruction is on screen (story frames)
 const TX_ON: Record<string, [number, number]> = { hero: [201, 262], dep: [304, 352] };
 
-// the outro's ways in: a seat at SFO, or another field
+// the outro's ways in: pick a seat (then the airport), or set up a whole shift
 const OUTRO_SEATS: [string, string, string][] = [['ground', 'Ground', 'Pushbacks and taxi routes'], ['tower', 'Tower', 'Runways: land them, launch them'], ['approach', 'Approach', 'Vector and sequence the arrivals']];
 
 // story frames (0..480); the film has SUB frames per story frame
@@ -418,10 +418,10 @@ class FilmEngine {
     for (const c of this.copy) {
       const p = c.a === c.b ? 1 - smooth(c.c, c.d, fr) : smooth(c.a, c.b, fr) * (1 - smooth(c.c, c.d, fr));
       const q = Math.round(p * 1000) / 1000;
-      if (c.el.dataset.p !== String(q)) { c.el.dataset.p = String(q); c.el.style.setProperty('--p', String(q)); c.el.style.visibility = q <= 0 ? 'hidden' : 'visible'; c.el.style.pointerEvents = q > 0.6 ? 'auto' : 'none'; }
+      if (c.el.dataset.p !== String(q)) { c.el.dataset.p = String(q); c.el.style.setProperty('--p', String(q)); c.el.style.visibility = q <= 0 ? 'hidden' : 'visible'; if (c.el.dataset.end != null) { const st = c.el.closest('[data-stage]') as HTMLElement | null; if (st) { st.style.setProperty('--end', String(q)); if (q > 0) st.dataset.end = ''; else delete st.dataset.end; } } c.el.style.pointerEvents = q > 0.6 ? 'auto' : 'none'; }
       c.el.style.setProperty('--lp', smooth(c.a, c.b + (c.c - c.b) * 0.5, fr).toFixed(3));
     }
-    for (const c of this.counts) { const lp = Number(c.copy.style.getPropertyValue('--lp') || 0); const v = String(Math.round(c.n * (1 - Math.pow(1 - lp, 3)))); if (c.el.textContent !== v) c.el.textContent = v; }
+    for (const c of this.counts) { const lp = Number(c.copy.style.getPropertyValue('--lp') || 0); const v = Math.round(c.n * (1 - Math.pow(1 - lp, 3))).toLocaleString('en-US'); if (c.el.textContent !== v) c.el.textContent = v; }
     for (const y of this.typed) {
       const n = Math.round(clamp((fr - y.a) / (y.b - y.a)) * y.full.length);
       if (n !== y.n) { y.n = n; y.el.textContent = y.full.slice(0, n); y.el.dataset.done = n >= y.full.length ? '1' : n > 0 ? '0' : ''; }
@@ -569,6 +569,7 @@ export default function Landing() {
           <span data-el="chName" className={s.navName}>Radar</span>
         </div>
         <div className={s.navEnd}>
+          <span className={s.navStory}><Link href="/game" className={s.navGit}>The game</Link><Link href="/models" className={s.navGit}>Models</Link><Link href="/aircraft" className={s.navGit}>Fleet</Link></span>
           <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={s.navGit} aria-label="OpenATC on GitHub" title="OpenATC on GitHub" data-testid="landing-github"><SocialIcon name="github" size={20} /><span>GitHub</span></a>
           <Link href="/start" className={s.navCta}>Play</Link>
         </div>
@@ -609,9 +610,9 @@ export default function Landing() {
 
           <div className={s.copyWrap}>
             <article data-copy="0,0,26,42" className={`${s.copy} ${s.hero}`}>
-              {L(0, `Air traffic control simulator · ${SITE.icao}`, s.eyebrow)}
-              <h1 className={s.h1}>{L(1, 'Take the')} {L(2, 'frequency')} {L(3, `at ${SITE.iata}.`)}</h1>
-              {L(4, <>Vector it, sequence it, land it. Push it, taxi it, launch it. Real traffic into San Francisco International, in your browser, <em>with your voice</em>.</>, s.lead)}
+              {L(0, 'Air traffic control simulator · six airports', s.eyebrow)}
+              <h1 className={s.h1}>{L(1, 'Take the')} {L(2, 'frequency.')} {L(3, 'Six airports.')}</h1>
+              {L(4, <>Vector it, sequence it, land it. Push it, taxi it, launch it. Real traffic into San Francisco, New York JFK, Paris, Singapore, Tokyo and Dubai, in your browser, <em>with your voice</em>.</>, s.lead)}
               <span className={`${s.line} ${s.ctaRow} ${s.ctaMore}`} style={{ ['--i' as string]: 5 }}>
                 <Link href="/start" className={s.ctaPrimary}>Play now</Link>
                 <span className={s.ctaNote}>Free · no install · scroll, it loops</span>
@@ -619,9 +620,9 @@ export default function Landing() {
             </article>
 
             <article data-copy="50,64,84,95" className={s.copy}>
-              {L(0, '01 · The airport', s.eyebrow)}
-              <h2 className={s.h2}>{L(1, `The real ${SITE.iata},`)} {L(2, 'every line of it.')}</h2>
-              {L(3, 'Built from OpenStreetMap: the runways, every taxiway, every stand and hold-short line. Taxi routes are found on the real network, with turns a 747 can actually make.', s.body)}
+              {L(0, '01 · The airports', s.eyebrow)}
+              <h2 className={s.h2}>{L(1, 'Six real airports,')} {L(2, 'every line of them.')}</h2>
+              {L(3, 'Built from OpenStreetMap: every runway, taxiway, stand and hold-short line. Taxi routes are found on the real network, with turns a 747 can actually make.', s.body)}
               <span className={`${s.line} ${s.stats}`} style={{ ['--i' as string]: 4 }}>
                 {SITE.stats.map(([n, l]) => <span key={l} className={s.stat}><b data-count={n} className={s.count}>0</b>{l}</span>)}
               </span>
@@ -629,7 +630,7 @@ export default function Landing() {
 
             <article data-copy="100,112,136,145" className={s.copy}>
               {L(0, '02 · Approach', s.eyebrow)}
-              <h2 className={s.h2}>{L(1, 'Build the line')} {L(2, 'into 28 Right.')}</h2>
+              <h2 className={s.h2}>{L(1, 'Build the line')} {L(2, 'onto the ILS.')}</h2>
               {L(3, 'Turn arrivals off the downwind, descend them through each other, slot them onto the ILS at 30° or less. Three miles or a thousand feet, more behind a heavy.', s.body)}
               <span className={`${s.line} ${s.cmds}`} style={{ ['--i' as string]: 4 }}>{SITE.approach.map((c) => <code key={c}>{c}</code>)}</span>
             </article>
@@ -709,16 +710,16 @@ export default function Landing() {
               {L(5, 'Tested over 4,500 whole shifts before launch: more than 22,000 landings.', s.fine)}
             </article>
 
-            <article data-copy="452,462,600,601" className={`${s.copy} ${s.outro}`}>
+            <article data-copy="452,462,600,601" data-end className={`${s.copy} ${s.outro}`}>
               {L(0, 'Free · in your browser · no install', s.eyebrow)}
               <h2 className={s.h1}>{L(1, 'Your scope.')} {L(2, 'Your sky.')}</h2>
               <span className={`${s.line} ${s.ctaRow} ${s.ctaMain}`} style={{ ['--i' as string]: 3 }}>
                 <Link href="/learn" className={s.ctaPrimary}>New here? Learn the ropes</Link>
-                <Link href={`/play?icao=${SITE.icao}`} className={s.ctaGhost}>Jump in at {SITE.iata}</Link>
+                <Link href="/start" className={s.ctaGhost}>Pick your airport</Link>
               </span>
               <span className={`${s.line} ${s.seats}`} style={{ ['--i' as string]: 4 }}>
                 {OUTRO_SEATS.map(([pos, name, what]) => (
-                  <Link key={pos} href={`/play?icao=${SITE.icao}&position=${pos}`} className={s.seatCard}><b>{name}</b><span>{what}</span></Link>
+                  <Link key={pos} href={`/start?seat=${pos}`} className={s.seatCard}><b>{name}</b><span>{what}</span></Link>
                 ))}
               </span>
               <span className={`${s.line} ${s.ctaRow} ${s.ctaMore}`} style={{ ['--i' as string]: 5 }}>
@@ -726,7 +727,7 @@ export default function Landing() {
                 <Link href="/settings" className={s.ctaLink}>Voice &amp; settings</Link>
                 <Link href="/hangar" className={s.ctaLink}>Browse the hangar</Link>
                 <a href="https://huggingface.co/srinath-exe" target="_blank" rel="noopener noreferrer" className={s.ctaLink}>Models on Hugging Face</a>
-                <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer" className={s.ctaLink}>Android app</a>
+                <Link href="/game#get-the-app" className={s.ctaLink}>iPhone &amp; Android</Link>
                 <Link href="/about" className={s.ctaLink}>About</Link>
                 <Link href="/airports" className={s.ctaLink}>Airports</Link>
                 <span className={s.ctaNote}>keep scrolling and it loops</span>
@@ -736,7 +737,7 @@ export default function Landing() {
             </article>
           </div>
 
-          <RadarLoader />
+          <FlapLoader />
         </div>
       </section>
     </main>

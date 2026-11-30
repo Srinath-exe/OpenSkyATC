@@ -33,7 +33,7 @@ export function ModelsPanel({ wide }: { wide: boolean }) {
   const saved = serverMs != null && localMs != null ? serverMs - localMs : null
   const onDevice = voice.engine === 'local' && voice.pilot === 'neural'
 
-  const all = async () => { setBusyAll(true); await goOnDevice(); setBusyAll(false); refresh() }   // speech stays on the server unless switched by hand
+  const all = async () => { setBusyAll(true); await goOnDevice(); setBusyAll(false); refresh() }   // speech follows by default once its model is here
   return (
     <>
       <Group title="Run on this device" hint="Download the models once and the game hears you, understands you and speaks for the pilots without a trip to the server" span>
@@ -45,7 +45,7 @@ export function ModelsPanel({ wide }: { wide: boolean }) {
           <Stat label="Per transmission" value={saved == null ? '–' : saved >= 0 ? `${ms(saved)} faster` : `${ms(-saved)} slower`} sub={saved == null ? 'Download speech to text to measure' : `On device ${ms(localMs)} vs server ≈ ${ms(serverMs)}`} tone={saved == null ? undefined : saved >= 0 ? 'good' : 'warn'} />
         </div>
         <div className={s.allRow}>
-          <p className={s.note}>{onDevice && allReady ? 'Everything runs on this device. Your voice never leaves it.' : 'Downloads all three and keeps them. Pilot voices switch to this device; speech stays on the server unless you switch it below (it is the same model either way).'}</p>
+          <p className={s.note}>{onDevice && allReady ? 'Everything runs on this device. Your voice never leaves it.' : 'Downloads all three and keeps them. Then pilot voices and speech run on this device (speech stays on the server only if you pick it below, or if this device is too slow to hear you quickly).'}</p>
           <Button variant={allReady ? 'secondary' : 'accent'} size="sm" iconLeft={<Icon name={allReady ? 'check' : 'arrow-down'} size={16} />} disabled={busyAll || anyBusy || allReady} onClick={all} testId="models-all">
             {busyAll ? 'Downloading…' : allReady ? 'All downloaded' : 'Download all models'}
           </Button>

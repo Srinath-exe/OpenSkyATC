@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "active": "parakeet-110m-atc-v1",
+ "active": "parakeet-110m-atc-v2",
  "models": [
   {
    "id": "zipformer-en-2023-06-26-int8",
@@ -168,6 +168,47 @@
      "role": "tokens",
      "name": "tokens.txt",
      "url": "https://openatc.aeon-labs.site/models/stt/parakeet-110m-atc-dry/tokens.txt",
+     "sha256": "450e56bd2f036fe5b6aa821865838cc5aa9d8b0106134ce9a9ba0664abe6cd10",
+     "size": 9953
+    }
+   ]
+  },
+  {
+   "id": "parakeet-110m-atc-v2",
+   "name": "Parakeet TDT 110M, fine-tuned for ATC (round 3)",
+   "version": "2026-11-28",
+   "kind": "nemoTransducer",
+   "license": "CC-BY-NC-SA-4.0 (training data includes UWB-ATCC and ATCOSIM)",
+   "source": "ml/stt/train_parakeet.py",
+   "sampleRate": 16000,
+   "hotwords": false,
+   "notes": "offline NeMo transducer, greedy; round 3 (2026-11-28, ml/gpu/remote/stt_round3.sh): v1 continued on 190 h (round 2 + 57 h of real-world radio and hard ground lines, accented and fast voices, VHF static, dropouts, stepped-on calls); int8 WER vs v1: ATCO2 24.3->23.4 %, UWB 18.9->17.8 %, ATCOSIM 2.7->2.3 %, owner 0.62 % both; files hosted at openatc.aeon-labs.site/models/stt/parakeet-110m-atc-v2",
+   "files": [
+    {
+     "role": "encoder",
+     "name": "encoder.int8.onnx",
+     "url": "https://openatc.aeon-labs.site/models/stt/parakeet-110m-atc-v2/encoder.int8.onnx",
+     "sha256": "9e1a1544ae8ac8798600734071435dcec16bd8a9c32ebf51fb0d81cc6a596d9a",
+     "size": 131112997
+    },
+    {
+     "role": "decoder",
+     "name": "decoder.int8.onnx",
+     "url": "https://openatc.aeon-labs.site/models/stt/parakeet-110m-atc-v2/decoder.int8.onnx",
+     "sha256": "51ba8a1becaea2dee127529072ef2d858f081f469b9e537b9f40602cc2cee030",
+     "size": 3955863
+    },
+    {
+     "role": "joiner",
+     "name": "joiner.int8.onnx",
+     "url": "https://openatc.aeon-labs.site/models/stt/parakeet-110m-atc-v2/joiner.int8.onnx",
+     "sha256": "ea053834f4bab1e182831ce367cc0c1550f0804f47c90969f2c02d49e8f5ed7b",
+     "size": 1411400
+    },
+    {
+     "role": "tokens",
+     "name": "tokens.txt",
+     "url": "https://openatc.aeon-labs.site/models/stt/parakeet-110m-atc-v2/tokens.txt",
      "sha256": "450e56bd2f036fe5b6aa821865838cc5aa9d8b0106134ce9a9ba0664abe6cd10",
      "size": 9953
     }

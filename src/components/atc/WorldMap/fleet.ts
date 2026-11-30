@@ -83,6 +83,12 @@ export interface FleetPick { key: string; glb: string; livery: string; tex: Reco
 const PARTNER: Record<string, string> = { SKW: 'UAL' };
 const liveryFor = (m: FleetModel, airline: string): string | null => liveryOf(m, airline) ?? (PARTNER[airline] ? liveryOf(m, PARTNER[airline]) : null);
 /** The fleet model and livery for a flight: our type + the callsign's airline. Null = use the fallback model. */
+/** Whether the fleet has this type in this airline's own livery (not the plain house paint). Needs loadFleetIndex() first. */
+export function hasLivery(type: string, airline: string): boolean {
+  if (!index) return false
+  const t = FLEET_TYPES[type.toUpperCase()]; if (!t) return false
+  return t.keys.some((key) => { const m = index!.models[key]; return !!m && !!liveryFor(m, airline) })
+}
 export function fleetPick(type: string, callsign: string | undefined): FleetPick | null {
   if (!index) return null;
   const t = FLEET_TYPES[type.toUpperCase()] ?? FLEET_TYPES.A320;

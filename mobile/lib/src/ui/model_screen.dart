@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../models/downloader.dart';
 import '../models/manifest.dart';
+import 'donate_panel.dart';
 import 'theme.dart';
 
 class ModelScreen extends StatefulWidget {
@@ -142,6 +143,7 @@ class _ModelScreenState extends State<ModelScreen> {
                 if (!widget.installed) TextButton(onPressed: _running ? null : widget.onSkip, child: const Text('Skip: play with typed calls')),
                 const SizedBox(height: 8),
                 Text('Source: ${s.source}', style: const TextStyle(color: AtcColors.muted, fontSize: 11)),
+                if (widget.installed) ...[const SizedBox(height: 24), const DonatePanel()],
               ],
             ),
           ),

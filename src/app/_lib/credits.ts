@@ -14,6 +14,8 @@ export const CREDIT_GROUPS: CreditGroup[] = [
   ] },
   { title: 'Aircraft', note: 'Every model, its authors and where to find the originals are listed in the notice files. Airline names, logos and liveries, and aircraft names, belong to their owners; they appear only to tell aircraft apart, and no owner endorses OpenATC.', items: [
     { title: 'FlightGear AI aircraft', what: 'The aircraft and their liveries, by the FlightGear community (Ian Tolosa, Brett Harrison, Innis Cunningham and many more)', licence: 'GNU GPL v2, source and changes in the notice', href: '/models/fleet/NOTICE.txt' },
+    { title: 'Airline logos by Jxck-S', what: 'The airline logos on the fleet pages (FlightAware’s logo set)', licence: 'Marks belong to each airline', href: 'https://github.com/Jxck-S/airline-logos' },
+    { title: 'OpenFlights', what: 'Airline names and codes', licence: 'ODbL 1.0', href: 'https://openflights.org/data.php' },
     { title: 'Flightradar24 community models', what: 'Aircraft of the classic 3D map', licence: 'GNU GPL v2', href: 'https://github.com/Flightradar24/fr24-3d-models' },
   ] },
   { title: 'Voice models', items: [

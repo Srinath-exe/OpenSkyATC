@@ -44,7 +44,7 @@ export interface PilotQuery {
   /** The earlier instruction it contradicts (null when the question comes from what the pilot sees or hears, pilotmind.ts). */
   earlier: LedgerEntry | null;
   rule: 'level_reversal' | 'heading_reversal' | 'runway_surprise' | 'runway_traffic' | 'traffic_on_final' | 'departure_rolling' | 'below_safe_level' | 'wrong_frequency'
-    | 'taxi_stand' | 'taxi_unknown' | 'taxi_route' | 'taxi_width' | 'taxi_complex' | 'taxi_traffic' | 'taxi_long' | 'taxi_hold'
+    | 'taxi_stand' | 'taxi_unknown' | 'taxi_route' | 'taxi_width' | 'taxi_complex' | 'taxi_traffic' | 'taxi_long' | 'taxi_which' | 'taxi_hold'
     | 'air_speed' | 'air_level' | 'air_fuel' | 'air_traffic' | 'air_wind' | 'air_high' | 'air_tight' | 'cs_similar';
   /** What the pilot would do instead (taximind.ts): "approved" gives it. */
   offer?: CommandAST | null;

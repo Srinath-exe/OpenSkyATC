@@ -8188,6 +8188,8 @@
     longerM: 1200,
     /** The same wish is not repeated to the controller within this, s. */
     repeatS: 240,
+    /** "Via L or B?": the second way out is at most this much longer than the first. */
+    whichRatio: 1.25,
     /** A route offered instead may be this much longer than the crew's shortest way. */
     offerMax: 3
   };
@@ -8278,7 +8280,7 @@
         return cannot("taxi_unknown", `we don't see a taxiway ${spokenTaxiway(unknown)} on the chart${way(w2)}`, (w2 == null ? void 0 : w2.names.length) ? w2.ast : null);
       }
       if (((_e = t.holdShortOf) == null ? void 0 : _e.kind) === "taxiway" && !e.air.taxiwayNodes.has(up2(t.holdShortOf.taxiway))) return cannot("taxi_unknown", `we don't see a taxiway ${spokenTaxiway(t.holdShortOf.taxiway)} on the chart, say again the hold short point`, null);
-      if (!t.via.length) return null;
+      if (!t.via.length) return this.whichWay(e, a, t, rather);
       const p = e.taxiPlan(a, t.dest, t.via);
       if ("code" in p) {
         if (p.code !== "unable_route" && p.code !== "no_route") return null;
@@ -8310,6 +8312,23 @@
         return rather("taxi_long", `that's the long way round for us, any chance of ${spoken(useful.names)}`, useful.ast);
       }
       return null;
+    }
+    /** "Taxi to 28R" with no route, to a crew new to the airport, when two ways out are about as long: "do we go via L or B?".
+     *  The offer is the shorter one; "approved" takes it, a route ("via B") replaces it, "negative" leaves the crew to pick. */
+    whichWay(e, a, t, rather) {
+      var _a8;
+      const settings2 = e.settings;
+      const kind = personaOf(a.callsign).kind;
+      if (!settings2.personas || !["visitor", "student"].includes(kind) || t.dest.kind !== "runway") return null;
+      const own = this.ownWay(e, a, t);
+      if (!own || own.names.length < 1) return null;
+      const start2 = new Set(own.ids.slice(0, 2));
+      const avoid = new Set(((_a8 = e.air.taxiwayNodes.get(own.names[0])) != null ? _a8 : []).filter((n) => !start2.has(n)));
+      const other = avoid.size ? this.ownWay(e, a, t, avoid) : null;
+      if (!other || !other.names.length || other.names[0] === own.names[0] || other.m > own.m * TAXI_CONST.whichRatio) return null;
+      if (!this.once(e, `which:${a.id}`, Infinity)) return null;
+      const [x, y] = [spokenTaxiway(own.names[0]), spokenTaxiway(other.names[0])];
+      return rather("taxi_which", this.pick(a, "which", [`do we go via ${x} or ${y}`, `confirm the route, ${x} or ${y}`, `which way, ${x} or ${y}, we'd take ${x}`]), own.ast);
     }
     /** The first part of a long clearance, up to a taxiway the route meets about half way. */
     firstStep(e, a, t) {
@@ -11428,6 +11447,10 @@
           digits += g2.digits;
           j += g2.n;
         }
+        if (/^\d$/.test(digits) && raw[j] === "HUNDRED") {
+          digits += "00";
+          j++;
+        }
         out.push({ text: `FL${digits}`, raw: raw.slice(i2, j).join(" "), index: out.length });
         i2 = j - 1;
         continue;
@@ -11621,7 +11644,7 @@
     visual: ["FOLLOW"],
     contact: []
   };
-  var VERB_STARTERS = /* @__PURE__ */ new Set(["PUSH", "PUSHBACK", "START", "STARTUP", "TAXI", "RUNWAY", "RWY", "AMEND", "HOLD", "HS", "STOP", "CONTINUE", "CONT", "RESUME", "CROSS", "GIVE", "GW", "FOLLOW", "LINE", "LINEUP", "LUAW", "BEHIND", "CLEARED", "TAKEOFF", "CTO", "CANCEL", "ABORT", "REJECT", "VACATE", "EXIT", "TAKE", "NEXT", "PLAN", "EXPEDITE", "EXPD", "EXP", "LAND", "CTL", "GO", "GA", "GOAROUND", "MISSED", "WIND", "CONTACT", "CT", "MONITOR", "HANDOFF", "TURN", "FLY", "HEADING", "HDG", "VECTOR", "CLIMB", "DESCEND", "MAINTAIN", "ALTITUDE", "ALT", "SPEED", "SPD", "REDUCE", "INCREASE", "NO", "DIRECT", "DCT", "PROCEED", "ILS", "LOC", "LOCALIZER", "LOCALISER", "LLZ", "JOIN", "VISUAL", "VIS", "EXPECT", "CHANGE", "SQUAWK", "SQ", "IDENT", "RADAR", "RC", "SAY", "CORRECTION", "NEGATIVE", "DISREGARD", "STANDBY", "STAND", "UNABLE", "REPORT", "READ", "ROGER", "RGR", "COPIED", "READBACK", "ACKNOWLEDGE", "ACK", "MAYDAY", "PRIORITY", "NUMBER", "AFTER", "AT", "WHEN", "ON", "LEAVING", "PASSING", "REACHING", "A", "C", "D", "H", "I", "L", "R", "S", "T", "OWN", "RNAV", "VOR", "ORBIT"]);
+  var VERB_STARTERS = /* @__PURE__ */ new Set(["PUSH", "PUSHBACK", "START", "STARTUP", "TAXI", "RUNWAY", "RWY", "AMEND", "HOLD", "HS", "STOP", "CONTINUE", "CONT", "RESUME", "CROSS", "CROSSING", "GIVE", "GW", "FOLLOW", "LINE", "LINEUP", "LUAW", "BEHIND", "CLEARED", "TAKEOFF", "CTO", "CANCEL", "ABORT", "REJECT", "VACATE", "EXIT", "TAKE", "NEXT", "PLAN", "EXPEDITE", "EXPD", "EXP", "LAND", "CTL", "GO", "GA", "GOAROUND", "MISSED", "WIND", "CONTACT", "CT", "MONITOR", "HANDOFF", "TURN", "FLY", "HEADING", "HDG", "VECTOR", "CLIMB", "DESCEND", "MAINTAIN", "ALTITUDE", "ALT", "SPEED", "SPD", "REDUCE", "INCREASE", "NO", "DIRECT", "DCT", "PROCEED", "ILS", "LOC", "LOCALIZER", "LOCALISER", "LLZ", "JOIN", "VISUAL", "VIS", "EXPECT", "CHANGE", "SQUAWK", "SQ", "IDENT", "RADAR", "RC", "SAY", "CORRECTION", "NEGATIVE", "DISREGARD", "STANDBY", "STAND", "UNABLE", "REPORT", "READ", "ROGER", "RGR", "COPIED", "READBACK", "ACKNOWLEDGE", "ACK", "MAYDAY", "PRIORITY", "NUMBER", "AFTER", "AT", "WHEN", "ON", "LEAVING", "PASSING", "REACHING", "A", "C", "D", "H", "I", "L", "R", "S", "T", "OWN", "RNAV", "VOR", "ORBIT"]);
   var Parser = class {
     constructor(toks, ctx, self) {
       this.toks = toks;
@@ -11926,7 +11949,54 @@
     }
   };
   var PHONETIC_LETTER = Object.fromEntries(["ALFA", "BRAVO", "CHARLIE", "DELTA", "ECHO", "FOXTROT", "GOLF", "HOTEL", "INDIA", "JULIETT", "KILO", "LIMA", "MIKE", "NOVEMBER", "OSCAR", "PAPA", "QUEBEC", "ROMEO", "SIERRA", "TANGO", "UNIFORM", "VICTOR", "WHISKEY", "XRAY", "YANKEE", "ZULU"].map((w2) => [w2, w2[0]]).concat([["ALPHA", "A"], ["JULIET", "J"], ["X-RAY", "X"]]));
-  var TELEPHONY_TO_ICAO = Object.fromEntries(Object.entries(AIRLINE_TELEPHONY).map(([k, v]) => [v.toUpperCase().replace(/\s+/g, ""), k]));
+  var REAL_TELEPHONY = {
+    CSA: "CSA",
+    CZECHAIRLINES: "CSA",
+    AEROLLOYD: "AEF",
+    USAIR: "USA",
+    ELAL: "ELY",
+    NORSHUTTLE: "NAX",
+    ALITALIA: "AZA",
+    IBERIA: "IBE",
+    CONDOR: "CFG",
+    SABENA: "SAB",
+    AUSTRIAN: "AUA",
+    TYROLEAN: "TYR",
+    BRITANNIA: "BAL",
+    HAPAGLLOYD: "HLF",
+    AIRBERLIN: "BER",
+    GERMANWINGS: "GWI",
+    FINNAIR: "FIN",
+    SCANDINAVIAN: "SAS",
+    AEROFLOT: "AFL",
+    LOT: "LOT",
+    MALEV: "MAH",
+    TAROM: "ROT",
+    WIZZAIR: "WZZ",
+    BELAVIA: "BRU",
+    EDELWEISS: "EDW",
+    CROSSAIR: "CRX",
+    AIRMALTA: "AMC",
+    OLYMPIC: "OAL",
+    AIRPORTUGAL: "TAP",
+    EUROWINGS: "EWG",
+    LUXAIR: "LGL",
+    VUELING: "VLG",
+    SMARTWINGS: "TVS",
+    TRAVELSERVICE: "TVS",
+    SAUDIA: "SVA",
+    AEROMEXICO: "AMX",
+    AVIANCA: "AVA",
+    COPA: "CMP",
+    SWISSAIR: "SWR",
+    EASYJET: "EZY",
+    AIRDOLOMITI: "DLA",
+    AIRBALTIC: "BTI",
+    ICEAIR: "ICE",
+    AIRSERBIA: "ASL",
+    CROATIA: "CTN"
+  };
+  var TELEPHONY_TO_ICAO = { ...REAL_TELEPHONY, ...Object.fromEntries(Object.entries(AIRLINE_TELEPHONY).map(([k, v]) => [v.toUpperCase().replace(/\s+/g, ""), k])) };
   function resolveCallsign(toks, i2, ctx, exclude = null) {
     var _a8, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     const list2 = ((_a8 = ctx.aircraft) != null ? _a8 : []).filter((a2) => a2.callsign !== exclude);
@@ -11951,6 +12021,17 @@
         if (/^[A-Z]{1,2}$/.test(suffix)) {
           a = byCs(icao + num2 + suffix);
           if (a) return { callsign: a.callsign, consumed: words + 2, ambiguous: [] };
+        }
+        {
+          let k = i2 + words + 1, sfx2 = "";
+          while (k < toks.length && sfx2.length < 2 && PHONETIC_LETTER[toks[k].text]) {
+            sfx2 += PHONETIC_LETTER[toks[k].text];
+            k++;
+          }
+          if (sfx2) {
+            a = byCs(icao + num2 + sfx2);
+            if (a) return { callsign: a.callsign, consumed: k - i2, ambiguous: [] };
+          }
         }
         if (!list2.length) return { callsign: icao + num2, consumed: words + 1, ambiguous: [] };
       }
@@ -12122,11 +12203,16 @@
         p.next();
         const rwy = p.runwayToken();
         if (rwy) {
+          const inter = intersectionTail(p);
           if (p.at("TAXI")) {
             p.next();
-            return done(parseTaxiBody(p, mk, { kind: "runway", runway: rwy, intersection: null }, self));
+            return done(parseTaxiBody(p, mk, { kind: "runway", runway: rwy, intersection: inter }, self));
           }
-          if (p.at("LINE|LINEUP|LUAW")) return done(parseLineup(p, mk, rwy, pending));
+          if (p.at("LINE|LINEUP|LUAW")) {
+            const lu = parseLineup(p, mk, rwy, pending);
+            if (inter && lu.kind === "lineup" && !lu.intersection) lu.intersection = inter;
+            return done(lu);
+          }
           if (p.at("CLEARED FOR") || p.at("CLEARED TAKEOFF") || p.at("CLEARED IMMEDIATE")) {
             p.next();
             const bare = p.at("FOR");
@@ -12240,9 +12326,10 @@
         p.fail("unknown_verb", "Resume what?", ["NORMAL SPEED", "SID", "OWN NAVIGATION", "TAXI"]);
       }
       // eslint-disable-next-line no-fallthrough
-      case "CROSS": {
+      case "CROSS":
+      case "CROSSING": {
         p.next();
-        p.skip("RUNWAY", "RWY");
+        p.skip("RUNWAY", "RUNWAYS", "RWY");
         const rwy = p.runway(false, (_d = self == null ? void 0 : self.holdShortRunway) != null ? _d : null);
         if (!rwy) p.fail("missing_param", "Cross which runway?", ["<runway>"]);
         p.skip(",");
@@ -12293,6 +12380,7 @@
         }
         if (p.accept("FOR TAKEOFF", "TAKEOFF", "FOR TAKE OFF", "TAKE OFF", "FOR DEPARTURE", "DEPARTURE")) {
           const rwy = p.runway(false, plannedRunway);
+          intersectionTail(p);
           p.skip(",");
           const imm = !!p.accept("IMMEDIATE");
           p.accept("REPORT ROLLING", "REPORT AIRBORNE");
@@ -12351,6 +12439,12 @@
           }
           if (p.accept("HDG", "HEADING")) {
             ast.afterDepHdg = p.heading();
+            continue;
+          }
+          if ((p.at("AT") || p.at("FROM") || p.at("INTERSECTION")) && (p.isTaxiwayAhead(1) || p.isTaxiwayAhead(2))) {
+            p.next();
+            p.accept("INTERSECTION");
+            p.taxiway();
             continue;
           }
           break;
@@ -13042,7 +13136,8 @@
   }
   function restText(p) {
     const words = [];
-    while (!p.eof && p.peek() !== "THEN" && !(verbAhead(p) && !["A", "C", "D", "H", "I", "L", "R", "S", "T", "AT", "ON"].includes(p.peek()) && words.length >= 0 && !["I", "SAY"].includes(p.peek()))) {
+    const looseCrossing = () => p.peek() === "CROSSING" && !/^(RUNWAY|RUNWAYS|RWY|\d{1,2}[LRC]?)$/.test(p.peek(1));
+    while (!p.eof && p.peek() !== "THEN" && (looseCrossing() || !(verbAhead(p) && !["A", "C", "D", "H", "I", "L", "R", "S", "T", "AT", "ON"].includes(p.peek()) && words.length >= 0 && !["I", "SAY"].includes(p.peek())))) {
       const w2 = p.next();
       if (w2 === "I" && p.peek() === "SAY") {
         p.next();
@@ -13305,6 +13400,15 @@
       break;
     }
     return ast;
+  }
+  function intersectionTail(p) {
+    const s = p.i;
+    if (p.accept("AT", "FROM", "INTERSECTION")) {
+      p.accept("INTERSECTION");
+      if (p.isTaxiwayAhead()) return p.taxiway();
+    }
+    p.i = s;
+    return null;
   }
   function windTail(p) {
     p.skip(",");
@@ -13916,8 +14020,7 @@
     if (taxi) {
       const hs = take("holdShort");
       if (hs && !taxi.holdShortOf) taxi.holdShortOf = hs.of;
-      const cr = take("cross");
-      if (cr) taxi.cross.push(cr.runway);
+      for (let cr = take("cross"); cr; cr = take("cross")) taxi.cross.push(cr.runway);
       if (taxi.limit === "crossed" && taxi.holdShortOf) taxi.limit = "hold";
       const ri2 = taxi.limit ? parts.findIndex((x) => x.kind === "report" && x.items.length === 1 && x.items[0] === "position") : -1;
       if (ri2 >= 0) parts.splice(ri2, 1);
@@ -13995,6 +14098,7 @@
     const seen = /* @__PURE__ */ new Map();
     for (let i2 = parts.length - 1; i2 >= 0; i2--) {
       const k = parts[i2].kind;
+      if (k === "cross") continue;
       if (seen.has(k)) parts.splice(i2, 1);
       else seen.set(k, i2);
     }
@@ -14069,6 +14173,22 @@
           continue;
         }
         if (pp.eof) break;
+        const prev = parts[parts.length - 1];
+        if (prev && prev.kind === "cross") {
+          const save = pp.i;
+          pp.skip("RUNWAY", "RWY");
+          if (/^\d{1,2}[LRC]?$/.test(pp.peek())) {
+            try {
+              const r2 = pp.runway(false, null);
+              if (r2) {
+                parts.push({ ...prev, runway: r2, behind: null });
+                continue;
+              }
+            } catch {
+            }
+          }
+          pp.i = save;
+        }
         const { part, pending } = parsePart(pp, cs, self);
         if (!pp.eof && !pending.cond && (part.kind === "heading" || part.kind === "altitude" || part.kind === "contact" || part.kind === "taxi" || part.kind === "lineup" || part.kind === "cross")) {
           const save = pp.i;
@@ -25856,6 +25976,8 @@ ${BY_POSITION[position]}`;
       /** The shift's opening traffic still to come, one at a time. */
       this.opening = [];
       this.nextOpeningAt = 0;
+      /** A call the crew could not take (voice not understood, or read two ways): what they hold for "affirm", for 45 s. */
+      this.pendingConfirm = null;
       this.settings = { ...DEFAULT_SETTINGS };
       this.highScore = 0;
       sound.setEnabled(this.settings.sound);
@@ -26494,6 +26616,34 @@ ${BY_POSITION[position]}`;
         this.radio = [...this.radio.slice(0, i2), next2, ...this.radio.slice(i2 + 1)];
         return;
       }
+    }
+    /** The crew asking the controller, voiced like a readback: "say again", or "confirm ..." for a call that could be read
+     *  more than one way. A call the voice chain is unsure of is answered on the radio the way a pilot would, not with an
+     *  error box. `confirm` is the command line they will fly if the controller says "affirm". */
+    pilotAsk(callsign, text, confirm) {
+      var _a8;
+      const e = this.engine;
+      if (!e) return;
+      const a = callsign ? e.aircraft.find((x) => x.callsign === callsign) : void 0;
+      this.pendingConfirm = callsign && confirm ? { callsign, line: confirm, until: Date.now() + 45e3 } : null;
+      this.pushLine({ who: "PILOT", at: e.time, text, callsign: callsign != null ? callsign : void 0, position: a == null ? void 0 : a.onFrequency });
+      sound.play("request");
+      this.speak(text, "PILOT", (_a8 = callsign != null ? callsign : this.lastCallsign) != null ? _a8 : void 0, a == null ? void 0 : a.onFrequency);
+    }
+    /** The controller's answer to a "confirm ...?": "affirm" / "correct" flies the held line, "negative" drops it. Returns the
+     *  line to send, '' when it was a "negative", or null when the call is not an answer. */
+    answerConfirm(transcript) {
+      const p = this.pendingConfirm;
+      if (!p || Date.now() > p.until) {
+        this.pendingConfirm = null;
+        return null;
+      }
+      const t = transcript.toLowerCase().replace(/[^a-z' ]/g, " ").replace(/\s+/g, " ").trim();
+      const yes = /^(\S+ ){0,4}(affirm(ative)?|correct|that'?s correct|that is correct|yes|confirmed?|affirm that)( \S+){0,3}$/.test(t) && !/\b(climb|descend|heading|turn|speed|taxi|cross|runway|cleared|contact|squawk|hold|line up)\b/.test(t);
+      const no = /^(\S+ ){0,4}(negative|no|incorrect|wrong)( \S+){0,3}$/.test(t) && !/\b(climb|descend|heading|turn|speed|taxi|cross|runway|cleared|contact|squawk|hold|line up)\b/.test(t);
+      if (!yes && !no) return null;
+      this.pendingConfirm = null;
+      return yes ? p.line : "";
     }
     pushLine(l) {
       if (!l.text) return { ...l, key: -1 };
@@ -29417,6 +29567,14 @@ ${BY_POSITION[position]}`;
       full: { "name": "roundtrip-v1-2m-free-v5-full", "features": ["log_conf", "cs_margin", "log_p_say", "log_cs_min_full", "log_ins_min_p", "ins_lp", "ins_min_margin", "log_dig_min_p", "dig_margin", "log_rwy_min_p", "log_eos_p", "cs_lh_margin", "cs_lh", "rt_cs_num", "rt_cs_name", "rt_cs_other", "rt_num_recall", "rt_num_extra", "rt_kw_recall", "rt_conflict", "rt_cover", "rt_seq", "rt_kw_miss", "rt_heard_miss", "rt_side_miss", "rt_rendered", "rt_cs_other_pos", "rt_cs_tie", "rt_num_full", "rt_cs_full"], "mean": [-0.070418, 7.223828, -9.130795, -0.188814, -0.027613, -0.037113, 8.368904, -5935e-6, 11.477525, -326e-6, -1377e-6, 1.85082, -0.226225, 0.977093, 0.828303, -0.550547, 0.970855, 0.077081, 0.965701, 434e-6, 0.888102, 0.950629, 0.07776, 0.432084, 651e-6, 1, 194e-5, 0.021424, 0.968601, 0.971854], "std": [0.470071, 2.736015, 2.567911, 1.093277, 0.20616, 0.277286, 2.304823, 0.050604, 4.686017, 0.011006, 0.023964, 0.335701, 1.298967, 0.117723, 0.376974, 0.216849, 0.165573, 0.272777, 0.159359, 0.020822, 0.221787, 0.176287, 0.345823, 0.891946, 0.025498, 1e-6, 0.02825, 0.144795, 0.174395, 0.165392], "w": [0.156071, 0.022784, 0.105242, 0.36792, -0.070935, 0.65291, 0.672254, 0.025746, 0.214293, -0.316547, 0.22951, 0.161033, -0.336674, -0.402316, 0.095906, 0.150276, 0.063493, -0.116903, 0.126477, -0.928842, -0.154908, 0.253753, -0.095953, -0.109713, -0.700526, 0, -0.510279, -0.113762, 0.224785, 0.574982], "b": 4.825258, "thresholds": { "send": 0.92, "sayAgain": 0.273 } },
       basic: { "name": "roundtrip-v1-2m-free-v5-basic", "features": ["log_conf", "rt_cs_num", "rt_cs_name", "rt_cs_other", "rt_num_recall", "rt_num_extra", "rt_kw_recall", "rt_conflict", "rt_cover", "rt_seq", "rt_kw_miss", "rt_heard_miss", "rt_side_miss", "rt_rendered", "rt_cs_other_pos", "rt_cs_tie", "rt_num_full", "rt_cs_full"], "mean": [-0.070418, 0.977093, 0.828303, -0.550547, 0.970855, 0.077081, 0.965701, 434e-6, 0.888102, 0.950629, 0.07776, 0.432084, 651e-6, 1, 194e-5, 0.021424, 0.968601, 0.971854], "std": [0.470071, 0.117723, 0.376974, 0.216849, 0.165573, 0.272777, 0.159359, 0.020822, 0.221787, 0.176287, 0.345823, 0.891946, 0.025498, 1e-6, 0.02825, 0.144795, 0.174395, 0.165392], "w": [0.287166, 0.239111, 0.198455, 0.048532, -0.416613, -0.156518, -0.298456, -1.362545, -0.465458, 0.473534, -0.451162, -0.335581, -1.306558, 0, -0.456756, -0.13882, 0.791813, -0.131451], "b": 4.09784, "thresholds": { "send": 0.9874, "sayAgain": 0.3741 } }
     },
+    "/models/s1/2m-free-v6m5": {
+      full: { "name": "roundtrip-v1-2m-free-v6m5-full", "features": ["log_conf", "cs_margin", "log_p_say", "log_cs_min_full", "log_ins_min_p", "ins_lp", "ins_min_margin", "log_dig_min_p", "dig_margin", "log_rwy_min_p", "log_eos_p", "cs_lh_margin", "cs_lh", "rt_cs_num", "rt_cs_name", "rt_cs_other", "rt_num_recall", "rt_num_extra", "rt_kw_recall", "rt_conflict", "rt_cover", "rt_seq", "rt_kw_miss", "rt_heard_miss", "rt_side_miss", "rt_rendered", "rt_cs_other_pos", "rt_cs_tie", "rt_num_full", "rt_cs_full"], "mean": [-0.07829, 7.193635, -9.258674, -0.205616, -0.029557, -0.039924, 8.200071, -6668e-6, 11.287461, -312e-6, -1667e-6, 1.847394, -0.238543, 0.977883, 0.828196, -0.551048, 0.970691, 0.075938, 0.965625, 52e-5, 0.888408, 0.950642, 0.080201, 0.432089, 737e-6, 1, 1583e-6, 0.020766, 0.96844, 0.972862], "std": [0.505427, 2.791151, 2.588604, 1.138941, 0.208642, 0.275353, 2.336432, 0.051374, 4.772265, 9329e-6, 0.023043, 0.333794, 1.329788, 0.115173, 0.377096, 0.21514, 0.166061, 0.271137, 0.15883, 0.022803, 0.221025, 0.175562, 0.355038, 0.89095, 0.027138, 1e-6, 0.024922, 0.1426, 0.174827, 0.162487], "w": [], "b": 0, "hidden": { "w1": [[-0.030779, -0.205877, 0.302012, 0.079068, -0.460395, 0.597899, 0.124976, -2932e-6, 0.740419, -0.594588, 0.189827, -0.139371, -0.23261, 0.142529, -0.179696, 0.379927, 0.234726, 0.311094, 0.682105, -0.285554, -0.466902, -0.030413, -0.12096, 0.741636, -0.377606, -0, -1.287102, -0.900448, 0.503425, 0.114133], [0.017364, -0.054624, 0.256126, -0.647536, 9393e-6, -0.425045, -0.667702, 0.024368, -0.171047, 0.182856, -0.125475, 0.317665, 0.746695, 0.723032, 0.034581, 9358e-6, -0.142538, 0.419738, -0.056049, 0.382159, 0.037199, -0.200524, 0.14514, 0.230325, 0.260346, -0, -0.201018, -0.38417, 0.364987, -0.355807], [0.088625, 0.283655, -0.153348, -0.653893, 0.183657, -0.780882, 0.064444, 0.085144, -0.395093, -0.232407, -0.119473, 0.091952, 0.54595, 1.02681, 0.024396, -0.283684, 0.201437, 0.062316, -0.065832, -0.010096, -0.288083, -0.051664, 0.289385, 0.013046, 0.51159, -0, -0.141474, -0.424896, 0.064909, -0.387951], [-0.451326, 0.125086, 0.198146, 0.202202, -0.529664, 0.266923, -0.747525, -0.037026, -0.735315, -0.030635, 0.122093, -0.285291, -0.160724, -0.36156, 0.163308, -0.373831, 0.457174, 0.520723, -0.357209, -0.524161, -0.143784, 0.575398, -0.113293, -0.322695, -0.453018, -0, -0.172087, -0.379925, 1.225388, 0.249025], [-0.432988, 0.342482, 0.251822, 0.493259, 0.751195, 0.079367, -0.633237, 0.398222, 0.443292, -0.172705, 0.112102, -0.414821, -0.228499, -0.04143, 0.149394, -0.191349, -0.075767, 0.176199, -0.060651, 0.793755, -0.090184, -0.066492, 0.170315, 0.160981, 0.402636, -0, 0.30164, 0.135453, -0.107447, 0.163335], [-0.024924, 0.133182, 0.11815, -0.282272, -0.409752, -0.326055, -0.08817, 0.11492, 0.263819, 1.195319, 0.607577, 0.15951, -0.179266, -0.045117, 0.121364, -0.256477, -0.161271, 0.233297, -0.571917, -0.235283, -0.076924, -0.345656, 0.211014, -0.282279, -0.253162, 0, 0.660582, 0.352824, -0.284606, 0.084944], [0.25041, -0.107734, 0.347912, 0.038638, 0.449322, 0.490971, 0.173449, 1.702153, 6484e-6, -0.403478, 0.621097, 0.286896, -0.019989, -0.488432, -0.203879, 0.151478, 0.043987, 0.375547, 0.338892, -0.306819, 0.14564, 0.707481, -0.38903, -0.364486, -0.236536, 0, -0.810557, 0.101762, 0.629338, -0.079222], [0.329713, 0.364194, 0.150255, 0.394102, 1.163283, 0.984944, 0.317635, 1.236093, -0.071913, -0.995976, -0.157227, 0.226658, 0.485356, 0.47665, 0.353437, -0.47808, 0.509992, 0.257013, -0.32757, -0.156297, -0.013843, -0.172443, -6867e-6, 0.048083, -0.07274, 0, -0.207217, -0.054074, 0.068155, 0.355141], [0.340544, -0.761058, 0.261649, 0.029328, 0.274979, -0.505814, 0.217998, -0.123823, 0.263986, -0.234372, -0.415843, 0.218422, -0.238515, -0.211772, -0.301138, -0.143373, -0.066415, -0.191439, -0.262059, 0.3785, -0.250409, 0.291641, -0.454559, 0.468366, 0.197737, 0, 492e-6, 0.133721, 852e-5, -0.035394], [0.046325, 0.085086, -0.268995, -0.080813, 0.400402, 0.533616, 0.366734, 2.232225, 0.353811, -0.511706, -0.02493, 0.072719, 0.510458, -0.221978, -0.132276, 0.057698, -1468e-6, -0.024158, 0.165156, -0.248565, -0.130621, -0.141182, 0.442098, 0.269998, -0.120926, 0, -0.393491, 0.110795, -0.479027, -0.132426], [243e-5, -0.088358, 0.213843, 0.222907, 0.866004, 0.954526, -0.221161, 1.258806, 0.350659, -0.462834, 0.305143, 0.042322, 0.175205, 0.311785, -0.181323, 0.172992, 0.053464, -0.137552, 0.356505, -0.263222, 0.097517, 0.614441, 0.357855, 0.079266, -0.341474, 0, 0.930502, 0.170812, 0.358828, 0.738096], [-0.060753, 0.319498, -0.106489, -0.254952, -0.19651, -0.100981, -0.279076, -4508e-6, -0.117192, 0.137223, -0.196485, -0.322935, -0.17647, -0.034432, 0.194578, -0.056507, -0.153031, -0.317795, 0.01543, 0.243283, 0.354374, -0.247937, 0.091672, 0.217055, 0.555428, 0, 0.018154, -0.014075, 0.26342, -0.329904], [0.185351, -0.018537, 0.274942, -0.147393, 0.100728, -0.363282, -0.312977, 0.087899, 0.144085, 0.011049, -0.172581, -0.044641, -0.152475, 0.110967, -0.012734, 0.018957, -0.196965, -0.102516, 0.172975, 0.108893, -0.150658, -0.151333, -0.074162, 0.068999, 0.064706, 0, 0.071454, -0.05722, 0.160171, -0.100838], [1.080241, 0.107024, -0.491262, -0.122526, 0.170834, 0.428286, -0.168297, -0.13223, -0.321903, -0.377863, -0.592285, -0.065452, -0.73379, 0.228343, 0.371184, -0.020574, 0.31378, -0.886899, 0.387899, -0.241138, 0.558449, 0.656063, 0.281643, 0.30768, -0.278977, -0, -0.360281, 0.281942, 992e-5, 1.365212], [0.15403, 0.112331, -0.068421, -0.104872, 0.098899, -0.287621, -0.159345, -0.143198, -0.331556, 0.145837, 0.371548, -0.157791, 0.290139, 0.042625, -0.030513, 0.02483, 0.099391, 0.512622, 0.08235, 0.728584, 0.454607, -0.217393, -0.091408, 0.154621, 0.172807, -0, -0.099246, 0.192498, -0.098416, 0.109363], [-0.168757, 0.087469, -0.415977, -0.163897, 0.042992, -0.32291, 0.053151, -0.065784, 0.316372, -0.334473, 0.047724, -0.308856, 0.058647, 0.059834, -0.158804, -0.243664, 0.065596, 0.317871, -0.199175, 0.51933, -0.081457, -0.411813, 0.202522, 0.287502, 0.263628, 0, -0.02844, 0.025871, 0.139087, -0.345341]], "b1": [0.551993, -0.164145, -0.376446, 0.805389, -0.500523, 0.355493, 0.347771, 0.36619, -1772e-6, 0.275517, 0.095576, -0.201403, -6392e-6, 0.539361, -0.28508, -0.734821], "w2": [0.767081, -0.480277, -0.8138, 0.613746, -0.723424, 0.417972, 0.562123, 0.697758, -0.571825, 0.992899, 1.020605, -0.49681, -0.085353, 0.59165, -0.4901, -0.289648], "b2": 0.644919 }, "thresholds": { "send": 0.9748, "sayAgain": 0.1953 } },
+      basic: { "name": "roundtrip-v1-2m-free-v6m5-basic", "features": ["log_conf", "rt_cs_num", "rt_cs_name", "rt_cs_other", "rt_num_recall", "rt_num_extra", "rt_kw_recall", "rt_conflict", "rt_cover", "rt_seq", "rt_kw_miss", "rt_heard_miss", "rt_side_miss", "rt_rendered", "rt_cs_other_pos", "rt_cs_tie", "rt_num_full", "rt_cs_full"], "mean": [-0.07829, 0.977883, 0.828196, -0.551048, 0.970691, 0.075938, 0.965625, 52e-5, 0.888408, 0.950642, 0.080201, 0.432089, 737e-6, 1, 1583e-6, 0.020766, 0.96844, 0.972862], "std": [0.505427, 0.115173, 0.377096, 0.21514, 0.166061, 0.271137, 0.15883, 0.022803, 0.221025, 0.175562, 0.355038, 0.89095, 0.027138, 1e-6, 0.024922, 0.1426, 0.174827, 0.162487], "w": [0.263139, 0.233324, 0.180189, 0.03137, -0.357981, -0.125103, -0.630771, -1.093889, -0.597265, 0.615563, -0.662281, -0.428989, -1.147484, 0, -0.382511, -0.165435, 0.682725, -0.12424], "b": 3.984248, "thresholds": { "send": 0.9879, "sayAgain": 0.4371 } }
+    },
+    "/models/s1/2m-free-v6m7": {
+      full: { "name": "roundtrip-v1-2m-free-v6m7-full", "features": ["log_conf", "cs_margin", "log_p_say", "log_cs_min_full", "log_ins_min_p", "ins_lp", "ins_min_margin", "log_dig_min_p", "dig_margin", "log_rwy_min_p", "log_eos_p", "cs_lh_margin", "cs_lh", "rt_cs_num", "rt_cs_name", "rt_cs_other", "rt_num_recall", "rt_num_extra", "rt_kw_recall", "rt_conflict", "rt_cover", "rt_seq", "rt_kw_miss", "rt_heard_miss", "rt_side_miss", "rt_rendered", "rt_cs_other_pos", "rt_cs_tie", "rt_num_full", "rt_cs_full"], "mean": [-0.086445, 7.104304, -9.297868, -0.227086, -0.032516, -0.044458, 7.863667, -7862e-6, 11.053528, -351e-6, -2486e-6, 1.838113, -0.260018, 0.978253, 0.82806, -0.551435, 0.97041, 0.075748, 0.965456, 563e-6, 0.887963, 0.950232, 0.080704, 0.433729, 867e-6, 1, 1429e-6, 0.020241, 0.968057, 0.973258], "std": [0.5265, 2.836227, 2.639746, 1.194121, 0.217759, 0.284839, 2.318396, 0.056439, 4.889191, 0.010962, 0.032128, 0.341775, 1.389315, 0.113762, 0.377214, 0.214305, 0.166827, 0.270963, 0.159508, 0.023731, 0.221606, 0.176636, 0.358045, 0.892902, 0.029431, 1e-6, 0.023626, 0.140825, 0.175851, 0.161331], "w": [], "b": 0, "hidden": { "w1": [[0.14613, -0.039232, 0.194786, 0.1371, -0.250774, 0.511292, 0.145004, -0.18303, 0.658069, -0.54946, 0.054212, -0.171556, -0.14406, 0.244571, 0.024412, 0.417388, 0.351047, 0.304917, 0.814692, 0.028211, -0.454022, -0.13039, 0.184818, 0.917883, -0.249791, -0, -1.062097, -0.846062, 0.656749, 0.152782], [0.759929, -0.052503, 0.240726, -0.47896, 0.130423, -0.210478, -0.804753, 0.22569, -0.111628, 0.283406, -0.287573, 0.270103, 0.617122, 0.482342, -0.050362, 0.076065, -0.190983, 0.3993, -0.222001, 0.322304, -0.125736, -0.256136, 0.103879, 0.413684, 0.356548, 0, 0.139717, -0.559331, 0.264735, -0.288178], [0.127911, 0.33143, -0.145302, -0.419688, 0.077227, -0.651123, 0.071403, -0.020363, -0.677304, 0.439754, 0.492594, -0.063539, 0.387482, 0.778311, 0.039113, 0.048293, 0.135755, -0.188244, 0.238181, 0.274382, 0.149905, 0.015523, 0.499812, 0.26411, 0.564509, 0, -0.16867, -0.778585, 0.326993, -0.649143], [-0.595686, 0.309106, 0.340538, -1998e-6, -0.424996, 0.308153, -0.792283, -0.144827, -0.922444, 0.244994, 0.217555, -0.174142, -0.25337, -0.308674, 0.104345, -0.434054, 0.143463, 0.57868, -0.328503, -0.370328, -0.128927, 0.525428, -0.052697, -0.549448, -0.363269, -0, 0.014833, -0.386031, 1.004723, 0.272875], [-0.31267, 0.487826, 0.315672, 0.502178, 1.026404, -0.16256, -0.73332, 0.314372, 0.324647, -0.140165, 0.264095, -0.419076, -0.316522, -0.094065, 0.202395, -2595e-6, -4597e-6, 0.100183, -0.02307, 0.550642, -0.071127, 7836e-6, -0.016308, 0.192701, 0.314462, 0, 0.381273, -6027e-6, -0.119525, 0.198881], [0.697189, 0.327406, -0.029295, -0.190778, -0.320297, -0.569134, -0.019944, 0.138658, 0.472367, 0.346544, 0.82999, 0.024287, -0.19543, -0.010322, -0.158421, -0.213039, -0.223718, 0.16686, 0.52588, 0.020895, -0.26172, -0.344304, 0.201184, -0.337736, 0.027798, -0, 0.339864, -0.094251, -0.183767, 0.010154], [-0.32643, -0.018276, 0.45684, 0.233644, 0.673459, 0.705654, 0.117973, 1.687963, 0.588431, -0.577678, 0.170455, 0.233372, 0.109692, -0.285557, -0.319218, -0.085347, 0.085849, -0.138127, 0.291859, -0.331197, 0.198734, 0.563689, -0.439385, -0.737992, -0.156178, -0, -0.426345, 0.043636, 0.625512, -0.101314], [-0.09908, 0.645428, -0.117482, -0.03683, 0.276318, 0.599698, 0.212357, 1.64798, 0.530276, 0.259345, -0.089978, -0.363933, -0.026653, 1.001705, 0.157002, 0.018063, 0.558042, -0.202806, -0.295746, -0.208154, 0.358627, 0.185965, -0.041513, -0.242268, -0.177366, -0, -0.375172, 0.130436, 0.120592, 0.553261], [0.315774, -0.033262, -0.110978, 0.096117, 0.426525, -0.094623, -0.21003, -0.158566, 0.21491, 0.764942, 3.014955, 0.433701, 0.032392, -0.367868, 0.026583, 0.143287, 0.468099, 0.049939, -0.770448, -0.147977, 0.097417, 0.54542, 0.028598, 0.30459, -0.204646, -0, 0.164876, 0.353568, -0.074229, 0.037762], [0.024476, 0.019803, -0.245134, -0.131738, 0.521522, 1.284424, 0.315412, 0.920254, -8355e-6, 0.072293, -0.228478, -0.168102, 0.417242, -0.29357, -0.176655, -0.075828, -0.065608, 0.351779, 0.071932, -0.186615, -0.390358, -0.252987, 0.372264, 0.26546, -0.065813, 0, -0.790389, -0.190349, -0.30284, -0.221004], [0.091629, -0.152054, 0.303061, 0.011679, -0.011718, 0.474044, -0.095585, 0.533069, -0.131984, -0.627181, 0.696034, 0.223732, 0.131328, 0.445446, 0.046536, 0.05668, -0.03956, -0.086979, 0.412206, -0.113067, 7936e-6, 0.623398, 0.43081, 0.326865, -0.328052, 0, 1.223253, 0.088016, 0.239665, 0.807003], [-0.023277, 0.399103, -0.348535, -0.269462, -0.191658, 7414e-6, -0.190006, 0.085154, -0.198118, -0.175335, -0.180155, -0.321939, -0.193497, -0.084933, 0.18532, 0.125097, -0.240979, -0.086241, 7907e-6, 0.221802, 0.295727, -0.297738, -0.058261, 0.108695, 0.422584, 0, -0.091493, -0.147248, 0.297548, -0.364136], [0.226464, -0.142134, 0.306416, -0.143518, 0.169684, -0.250326, -0.326934, -0.051687, 0.068335, -0.049773, -0.258101, 7838e-6, -0.144195, 0.07144, 0.062262, -0.086566, -0.094143, -0.17908, 0.226517, 0.082446, -0.25292, -0.066966, -0.314154, 0.406288, 0.080538, 0, 0.098602, 0.076807, 0.236925, -0.179771], [0.786673, 0.181489, -0.542438, 0.228131, 0.253428, 0.80391, -0.132213, 0.053385, -0.36894, -0.169358, -0.404462, -0.433936, 0.110892, 0.807829, 0.039203, 0.17963, -0.019183, -0.860564, 0.380468, -0.236577, 0.734839, 0.652801, 0.480165, 0.552846, -0.251356, 0, -0.209566, 0.123598, -0.237171, 0.747629], [0.496191, -0.247411, -0.117495, 8079e-6, 0.165904, -0.363364, 0.114843, -0.250783, -0.097754, -0.038335, 0.110686, -0.016819, 0.10819, -0.061359, -0.387508, -0.187353, 0.129357, 0.561606, -0.016935, 0.562106, 0.160239, -0.181839, 0.253107, 0.234523, 0.240381, 0, -0.077415, 0.470305, -0.212569, 0.251778], [-0.267857, 0.182758, -0.583477, -0.19108, -0.111572, -0.230655, -0.089831, 0.086022, 0.025646, -0.172749, 0.3431, -0.283537, 0.065642, -0.065303, -0.353075, -0.521256, 0.264053, 0.327114, -0.189804, 0.488716, -0.144749, -0.386959, 0.082931, 0.258934, 0.36723, 0, -0.011267, 0.148011, 0.068597, -0.474876]], "b1": [0.142212, -0.129102, -0.247022, 0.770309, -0.129905, -0.148907, 0.400766, 0.600761, 0.312495, 0.347603, -0.012201, -0.027593, 0.234627, 0.512796, -0.22409, -0.598387], "w2": [0.770914, -0.52761, -1.032755, 0.703603, -0.891563, 0.653263, 0.563061, 0.846498, 1.034347, 0.889548, 1.071743, -0.471866, -0.193518, 0.637591, -0.620447, -0.395824], "b2": 0.36442 }, "thresholds": { "send": 0.9506, "sayAgain": 0.1397 } },
+      basic: { "name": "roundtrip-v1-2m-free-v6m7-basic", "features": ["log_conf", "rt_cs_num", "rt_cs_name", "rt_cs_other", "rt_num_recall", "rt_num_extra", "rt_kw_recall", "rt_conflict", "rt_cover", "rt_seq", "rt_kw_miss", "rt_heard_miss", "rt_side_miss", "rt_rendered", "rt_cs_other_pos", "rt_cs_tie", "rt_num_full", "rt_cs_full"], "mean": [-0.086445, 0.978253, 0.82806, -0.551435, 0.97041, 0.075748, 0.965456, 563e-6, 0.887963, 0.950232, 0.080704, 0.433729, 867e-6, 1, 1429e-6, 0.020241, 0.968057, 0.973258], "std": [0.5265, 0.113762, 0.377214, 0.214305, 0.166827, 0.270963, 0.159508, 0.023731, 0.221606, 0.176636, 0.358045, 0.892902, 0.029431, 1e-6, 0.023626, 0.140825, 0.175851, 0.161331], "w": [0.19907, 0.290616, 0.18092, 0.011532, -0.348617, -0.106067, -0.545791, -0.879954, -0.551409, 0.579019, -0.597867, -0.443508, -0.954542, 0, -0.337255, -0.161954, 0.665763, -0.202497], "b": 3.931088, "thresholds": { "send": 0.9871, "sayAgain": 0.4936 } }
+    },
     "/models/s1/2m-grpo-v1": {
       full: { "name": "roundtrip-v1-2m-grpo-v1-full", "features": ["log_conf", "cs_margin", "log_p_say", "log_cs_min_full", "log_ins_min_p", "ins_lp", "ins_min_margin", "log_dig_min_p", "dig_margin", "log_rwy_min_p", "log_eos_p", "cs_lh_margin", "cs_lh", "rt_cs_num", "rt_cs_name", "rt_cs_other", "rt_num_recall", "rt_num_extra", "rt_kw_recall", "rt_conflict", "rt_cover", "rt_seq", "rt_kw_miss", "rt_heard_miss", "rt_side_miss", "rt_rendered", "rt_cs_other_pos", "rt_cs_tie", "rt_num_full", "rt_cs_full"], "mean": [-0.064363, 9.058647, -11.389395, -0.231283, -0.020742, -0.029986, 8.790315, -6809e-6, 11.53468, -175e-6, -1865e-6, 1.911739, -0.249131, 0.977452, 0.826466, -0.550917, 0.968647, 0.075832, 0.965232, 602e-6, 0.886184, 0.948816, 0.077465, 0.436434, 43e-5, 1, 102e-5, 0.019807, 0.966144, 0.971987], "std": [0.498784, 3.199506, 2.454095, 1.303079, 0.138756, 0.212983, 2.361292, 0.058493, 4.661411, 8467e-6, 0.026457, 0.266963, 1.443914, 0.115405, 0.378567, 0.212986, 0.171622, 0.268455, 0.160528, 0.024519, 0.223108, 0.179284, 0.338782, 0.888904, 0.020724, 1e-6, 0.01935, 0.139336, 0.18086, 0.165011], "w": [], "b": 0, "hidden": { "w1": [[-0.397213, -0.241094, -0.238776, 0.133892, 322e-5, 0.108815, -0.420351, 0.63083, 0.411911, 0.424452, 0.721896, -0.207986, -0.267291, -0.146911, -0.406778, 0.070224, 0.153463, -0.151432, 0.933182, -0.291447, -0.22115, -0.12192, -0.238471, -0.027503, -0.060663, -0, -0.438989, -1.250011, 0.529806, 0.073448], [-0.712301, 0.078496, 0.14418, 0.022256, -0.120424, 0.427843, -0.032542, -0.664081, 0.34646, 0.128113, -0.077936, 0.732645, 0.438872, -0.069535, 0.293715, -0.502847, 0.091151, 0.321812, 0.257355, -0.237851, -0.21718, -5306e-6, -0.249767, 0.514818, -0.322868, -0, -0.284806, 0.725685, 0.451678, -0.381179], [-0.197218, -0.098014, -0.095639, -0.082735, 0.312315, -0.43403, -0.18639, 0.085376, 0.266511, -0.302809, -0.05093, -0.230728, 0.486808, 0.472528, 0.579341, -0.106184, 0.519076, -0.321944, -0.285151, 0.065264, -0.231334, 6182e-6, -0.164807, 0.385445, 0.581368, -0, -0.021134, -0.034145, 0.034913, -0.475408], [0.38051, 0.627454, -0.045459, 0.021252, -0.070608, 0.532386, -0.59944, -0.29061, -0.627055, 0.365176, 0.110584, -0.405054, -0.171327, -0.661576, -0.099576, -0.034518, 0.684752, 0.535323, -0.174224, -0.6497, -0.384166, -0.220816, 0.292538, -0.232122, -0.3637, -0, 0.106807, -0.417587, 1.13972, -0.217917], [-0.250987, 0.224439, 0.202198, 0.634471, 0.399376, -0.11444, -0.405904, 0.256583, 0.087918, -0.23327, 0.522433, -0.512981, 0.145252, 8717e-6, 0.077499, -0.129386, 0.096824, 0.577878, -0.110587, 0.814754, -0.1112, -0.060139, 0.106936, 0.314162, 0.530074, -0, 0.033282, 0.070673, -0.027211, -3925e-6], [0.341145, 0.243732, 2789e-6, -0.270573, 0.106489, 0.015344, -0.486367, 0.022398, -0.318509, 0.37821, 0.175555, 0.457022, -0.01892, 0.067967, 0.110052, 0.069335, -0.139499, 0.169396, -0.357374, 0.078731, 0.142598, -0.173192, 0.210541, -0.055346, 0.021499, -0, 0.126352, -0.042263, 0.216719, -0.251177], [0.275112, -0.215059, 0.095451, 0.047374, 1.049017, 0.72838, -0.022774, 0.225528, 0.573781, 0.239579, 0.65229, 0.129295, 0.03839, -0.149757, 0.236809, 0.53786, 0.115436, 0.044909, 0.389338, -0.203229, 0.486323, 0.197881, -0.376701, -0.238861, -0.186557, 0, -0.425457, -0.47701, 0.699001, 0.100646], [-0.124411, -0.012425, -0.139298, -0.040579, 0.628136, 0.533574, 0.153332, 0.533401, -0.063842, 0.190432, 0.835738, 0.089395, 0.300266, 0.405333, 0.427808, -0.227634, 0.611882, -0.13136, -0.51161, -0.316511, -0.014701, 0.212721, 0.754208, -0.052614, -0.375974, 0, -0.158936, 0.240127, 0.170716, 0.62106], [0.320039, -0.566277, 0.097265, 0.083519, 0.474116, 0.077084, -0.381318, 0.319929, 0.641771, -0.289835, -0.068966, 0.132199, -0.166041, -0.452384, -0.07413, -0.179732, -0.02998, -0.145991, -0.480397, 0.260292, -0.335844, 0.218252, -0.544926, 0.3641, 0.15892, -0, 0.087681, 0.024983, 0.151524, -0.262292], [-0.349328, 0.082128, 0.134933, -0.039685, 0.500984, 0.772198, 0.246564, 0.874752, 0.106543, -0.195078, 0.123484, 0.200129, 0.375655, -0.223005, 0.082014, 0.280187, 0.049671, 0.144878, 0.352935, -0.534145, -0.317551, -0.176578, 0.491569, 0.769681, -0.354415, 0, -0.122957, -0.071413, -0.536584, 0.159285], [0.21568, -0.104486, -0.117052, 0.128233, 0.781712, 0.355252, -0.425201, 0.296903, 0.378715, 0.290891, 0.633111, -0.258762, -0.025932, 0.421158, -0.136626, 0.053426, -0.240635, -0.13635, 0.762442, -0.133774, -0.065201, 0.198733, 411e-5, 0.040627, -0.262042, 0, 0.614169, -0.096094, 0.362354, 0.573665], [-0.093428, 3375e-6, -0.231649, -0.292224, -0.147642, 0.0798, -0.33443, -0.022602, -0.23378, 0.279497, -0.324259, 0.21336, -0.187065, 0.017476, -0.107932, 0.147136, -0.383249, -0.316426, 0.149916, 0.435588, -0.054552, -0.420184, -0.014431, 0.123175, 0.608675, -0, -0.069699, 0.038909, 0.443217, -0.261031], [0.175864, -0.12611, -0.055418, -0.246351, 0.218014, -0.128163, -0.293001, -0.187374, -0.198089, 0.174543, -0.142205, 0.542843, -0.1786, 0.073325, -0.110258, -0.081483, -0.223128, -0.139176, 0.11433, 0.246266, -0.28883, -0.077434, 0.356492, 0.131738, 0.111185, 0, 0.272847, -0.045816, 0.219011, -0.184821], [0.92387, -0.251009, -0.064883, -0.056951, -0.161082, 0.09607, -0.05299, 0.030706, 0.183581, -0.252191, -0.344875, 0.517421, -0.617705, 0.345608, 0.19973, 0.015231, 0.34355, 0.431006, 0.442783, -0.225011, 0.730311, 0.513574, -0.646338, -1.900471, -0.033022, 0, 0.70374, 0.357356, 0.392707, 1.045426], [-0.037869, -0.187814, -0.248434, 0.06575, 0.027457, -0.154199, -0.219704, -0.262309, -0.34408, 0.116464, 0.241105, 0.26324, 0.418711, -0.020747, -0.353933, 0.151103, 0.033639, 0.272775, 0.079126, 0.681517, -1962e-6, -0.094614, 0.174716, 0.437487, 0.188064, 0, 0.19362, 0.14845, -0.07911, 0.168526], [-0.190467, 0.151271, -0.304939, -0.115029, 0.010635, -0.292739, 9758e-6, -0.203017, 5529e-6, -0.172286, -0.166156, -0.244903, 0.159428, 0.20281, -0.033893, -0.035327, -0.042328, 0.036181, -0.139702, 0.092672, 0.084025, -0.455866, 7118e-6, 0.139424, 0.043803, 0, -0.022943, 0.290804, 0.045268, -0.233715]], "b1": [0.198358, 0.060868, -0.53143, 0.825547, -0.59111, -0.028952, 0.417862, 0.642681, 0.052401, 0.487084, 0.081392, -0.095303, 0.084871, 0.234356, -0.266577, -0.462002], "w2": [0.764699, 0.974886, -0.989089, 0.590118, -0.794612, -0.300968, 0.471, 0.817315, -0.519692, 0.939144, 0.81812, -0.611736, -0.294999, 0.747653, -0.467217, -0.081484], "b2": 0.676916 }, "thresholds": { "send": 0.9553, "sayAgain": 0.1533 } },
       basic: { "name": "roundtrip-v1-2m-grpo-v1-basic", "features": ["log_conf", "rt_cs_num", "rt_cs_name", "rt_cs_other", "rt_num_recall", "rt_num_extra", "rt_kw_recall", "rt_conflict", "rt_cover", "rt_seq", "rt_kw_miss", "rt_heard_miss", "rt_side_miss", "rt_rendered", "rt_cs_other_pos", "rt_cs_tie", "rt_num_full", "rt_cs_full"], "mean": [-0.064363, 0.977452, 0.826466, -0.550917, 0.968647, 0.075832, 0.965232, 602e-6, 0.886184, 0.948816, 0.077465, 0.436434, 43e-5, 1, 102e-5, 0.019807, 0.966144, 0.971987], "std": [0.498784, 0.115405, 0.378567, 0.212986, 0.171622, 0.268455, 0.160528, 0.024519, 0.223108, 0.179284, 0.338782, 0.888904, 0.020724, 1e-6, 0.01935, 0.139336, 0.18086, 0.165011], "w": [0.163243, 0.519943, 0.212767, -2142e-6, -0.387104, 0.012499, -0.24006, -1.131038, -0.446172, 0.423651, -0.456045, -0.293422, -1.021285, 0, -0.177719, -0.206501, 0.851959, -0.42478], "b": 4.119393, "thresholds": { "send": 0.9916, "sayAgain": 0.4958 } }
@@ -29514,12 +29672,39 @@ ${BY_POSITION[position]}`;
     if (gate === "sayAgain") return { ...base, ok: false, sayAgain: true, error: `Say again: ${why} (proposal ${out})`, verify };
     return { ...base, ok: false, sayAgain: false, error: `Check: ${why}: check the command and press Enter`, verify };
   }
+  var COURTESY_RE = /\b(good (morning|afternoon|evening|day|night)|hello|hi there|bye bye|good ?bye|bye|thank you( very much)?|thanks|cheers|have a (nice|good) (day|flight|evening|one)|servus|ciao|grüß gott)\b/gi;
+  var OWN_UNIT_RE = /(?<!\b(?:contact|monitor|call|to)\s+(?:\S+\s+)?)\b(?!(?:zero|one|two|three|four|five|six|seven|eight|nine|niner|tree|fife|left|right|runway)\b)[a-zäöüé]+ (tower|radar|control|director|centre|center)\b/gi;
+  var WIND_RE = /\bwind (is )?(calm|variable( (one|two|three|four|five|six|seven|eight|nine|zero|niner|tree|fife|\d+)){1,2}( knots)?|((one|two|three|four|five|six|seven|eight|nine|zero|niner|tree|fife|\d+) ){2,3}(degrees )?(and )?((one|two|three|four|five|six|seven|eight|nine|zero|niner|tree|fife|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|\d+) ){1,2}(knots?|kts)( gusting( (one|two|three|four|five|six|seven|eight|nine|zero|ten|twenty|thirty|\d+)){1,2}( knots)?)?)/gi;
+  var STOP_WORDS = /* @__PURE__ */ new Set(["descend", "climb", "turn", "heading", "speed", "reduce", "increase", "contact", "squawk", "cleared", "runway", "line", "hold", "maintain", "direct", "proceed", "expect", "go", "report"]);
+  function radioTidy(t) {
+    var _a8;
+    let s = ` ${t.toLowerCase()} `.replace(COURTESY_RE, " ").replace(OWN_UNIT_RE, " ").replace(/\b(is )?identified\b/g, " ").replace(WIND_RE, " ").replace(/\b(initially|now)\b/g, " ");
+    const w2 = s.split(/\s+/).filter(Boolean), keep5 = [];
+    for (let i2 = 0; i2 < w2.length; i2++) {
+      if (w2[i2] === "rate" && /^(of|descent|climb)$/.test((_a8 = w2[i2 + 1]) != null ? _a8 : "") || w2[i2] === "your" && w2[i2 + 1] === "rate") {
+        while (i2 + 1 < w2.length && !STOP_WORDS.has(w2[i2 + 1])) i2++;
+        continue;
+      }
+      keep5.push(w2[i2]);
+    }
+    return keep5.filter((x, i2) => !(/^(roger|okay|ok)$/.test(x) && i2 > 0 && i2 < keep5.length - 1)).join(" ").trim();
+  }
   function understand(raw, ctx, magVar = 0) {
     var _a8, _b;
     const transcript = tidyTranscript(raw);
     if (!transcript) return { ok: false, line: "", transcript, source: "none", error: "Nothing heard" };
     const r = parseCommand(transcript, ctx);
-    if (r.ok && r.ast) return { ok: true, line: canonicalLine(r.ast, magVar), transcript, source: "L0", error: null };
+    const rogerOnly = r.ok && r.ast && /^\S+ Roger$/.test(canonicalLine(r.ast, magVar)) && /\broger\b(\s+\S+){2,}/i.test(transcript);
+    if (r.ok && r.ast && !rogerOnly) return { ok: true, line: canonicalLine(r.ast, magVar), transcript, source: "L0", error: null };
+    const lean = radioTidy(transcript);
+    if (rogerOnly) {
+      const r2 = lean ? parseCommand(lean, ctx) : null;
+      return (r2 == null ? void 0 : r2.ok) && r2.ast ? { ok: true, line: canonicalLine(r2.ast, magVar), transcript, source: "L0", error: null } : { ok: true, line: canonicalLine(r.ast, magVar), transcript, source: "L0", error: null };
+    }
+    if (lean && lean !== transcript.toLowerCase()) {
+      const r2 = parseCommand(lean, ctx);
+      if (r2.ok && r2.ast) return { ok: true, line: canonicalLine(r2.ast, magVar), transcript, source: "L0", error: null };
+    }
     const toks = tokenize(transcript), c = resolveCallsign(toks, 0, ctx);
     if (c.callsign) {
       const more = answerWith(c.callsign, toks.slice(c.consumed).map((t) => t.text).filter((t) => t !== ",").join(" "), ctx, parseCommand);

@@ -7,6 +7,7 @@
 */
 import * as React from 'react'
 import { sim, useSim } from '@/game/hooks/useSimSelector'
+import { aiName } from '@/components/atc/simStore'
 import { useAircraftThumb } from '@/components/atc/aircraftThumb'
 import type { AircraftState } from '@/lib/sim/types'
 import { routeOf, timesOf, clockOf, stageLabel, stageTone, requestOf } from './flightInfo'
@@ -130,7 +131,7 @@ export function FlightCard() {
         {lines.length ? lines.map((l) => (
           <p key={l.key} data-atc={l.who === 'ATC' || undefined}>
             <small className={b.mono}>{clockOf(l.at, now)}</small>
-            <span><b>{l.who === 'ATC' ? 'You' : l.who === 'AI' ? `AI ${l.aiPos ?? ''}`.trim() : 'Pilot'}</b>{l.text}</span>
+            <span><b>{l.who === 'ATC' ? 'You' : l.who === 'AI' ? aiName(l.aiPos) : 'Pilot'}</b>{l.text}</span>
           </p>
         )) : <p className={b.empty}>Nothing said yet.</p>}
       </div>

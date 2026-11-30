@@ -27,11 +27,16 @@ const kAirports = [
 AirportInfo airportOf(String icao) => kAirports.firstWhere((a) => a.icao == icao, orElse: () => kAirports.first);
 
 class PickMap {
-  PickMap.fromJson(Map<String, dynamic> j) : taxi = _l(j['taxi']), apron = _l(j['apron']), bldg = _l(j['bldg']), rw = _l(j['rw']);
+  PickMap.fromJson(Map<String, dynamic> j)
+      : taxi = _l(j['taxi']), apron = _l(j['apron']), bldg = _l(j['bldg']), rw = _l(j['rw']),
+        rwn = [for (final r in (j['rwn'] as List? ?? const [])) [for (final n in r as List) '$n']];
   static List<List<double>> _l(Object? v) => [for (final a in (v as List? ?? const [])) [for (final n in a as List) (n as num).toDouble()]];
 
   /// Flat x, y lists in metres (x east, y south) round the field's middle.
   final List<List<double>> taxi, apron, bldg, rw;
+
+  /// The runway numbers at the two ends of each of [rw].
+  final List<List<String>> rwn;
 
   static final Map<String, Future<PickMap?>> _cache = {};
   static Future<PickMap?> load(String icao) => _cache[icao] ??= () async {

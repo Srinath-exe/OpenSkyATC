@@ -16,6 +16,10 @@ import '../game/airports.dart';
 import '../game/game_controller.dart';
 import 'landing_film.dart';
 import 'logo_mark.dart';
+import '../story/story.dart';
+import 'airport_picker.dart';
+import 'flap_board.dart';
+import 'report_sheet.dart';
 import 'theme.dart';
 
 const _radar = Color(0xFF5CFFB0), _amber = Color(0xFFFFB35C), _cyan = Color(0xFF74D6FF), _ink = Color(0xFFE9EDF2), _ink2 = Color(0xBDE9EDF2), _ink3 = Color(0x80E9EDF2);
@@ -24,7 +28,7 @@ const _mono = TextStyle(fontFamily: 'DMMono', fontFeatures: [FontFeature.tabular
 // the site (Landing.tsx SITE)
 const _icao = 'KSFO', _iata = 'SFO', _arr = '28R', _dep = '1R', _clock0 = 3 * 3600 + 41 * 60 + 12;
 const _atis = 'ATIS B · WIND 280/16 · ILS 28R · DEP 1R';
-const _stats = [(4, 'runways'), (246, 'taxiways'), (295, 'stands'), (177, 'hold-short points')];
+const _stats = [(6, 'airports'), (26, 'runways'), (2346, 'stands'), (1214, 'hold-short points')];
 const _approach = ['ASA331 HDG 250 THEN DESCEND 3000', 'DAL40 CLEARED ILS 28R', 'DAL40 CONTACT TOWER'];
 const _land = ['Delta four-zero, wind two-eight-zero at one-six, runway two-eight right, cleared to land.', 'Cleared to land two-eight right, Delta four-zero.'];
 const _push = 'ETD24 PUSHBACK APPROVED', _voice = 'ETD24 RWY 1R TAXI VIA M4 M1', _gnd = 'GND 121.80';
@@ -63,6 +67,7 @@ class LandingScreen extends StatefulWidget {
 class _LandingScreenState extends State<LandingScreen> with SingleTickerProviderStateMixin {
   final _cache = FrameCache();
   Tracks? _tracks;
+  static bool _booted = false;   // the opening board has been shown this run
   late final AnimationController _fling = AnimationController.unbounded(vsync: this)..addListener(_onFling);
   late double _u = kWarpCum(widget.startFrame);   // swipe position in warped units (wraps)
   double _lastFling = 0;
@@ -206,6 +211,8 @@ class _LandingScreenState extends State<LandingScreen> with SingleTickerProvider
                 ),
               ),
             ),
+            // the departures board, once, as the app opens (the site shows it while its landing loads)
+            if (!_booted) Positioned.fill(child: FlapBoard(key: const ValueKey('boot'), ready: T != null, onGone: () => setState(() => _booted = true))),
           ]),
         ),
       ),
@@ -362,10 +369,11 @@ class _LandingScreenState extends State<LandingScreen> with SingleTickerProvider
           const SizedBox(width: 6),
           Text(_chapters[ci].$2, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
           const SizedBox(width: 8),
-          FilledButton(
-            onPressed: () => widget.onStart(_cfg),
-            style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 14)),
-            child: Text(_cfg.icao == _icao ? 'Play' : 'Play ${airportOf(_cfg.icao).iata}'),
+          FilledButton.icon(
+            onPressed: _setup,
+            style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.fromLTRB(12, 0, 16, 0)),
+            icon: const Icon(Icons.play_arrow_rounded, size: 20),
+            label: const Text('Play', style: TextStyle(fontWeight: FontWeight.w800)),
           ),
         ]),
       );
@@ -479,27 +487,27 @@ class _LandingScreenState extends State<LandingScreen> with SingleTickerProvider
     final hero = row('hero'), dep = row('dep');
 
     art(0, 0, 26, 42, (_) => [
-          eyebrow('Air traffic control simulator · $_icao'),
-          h1('Take the frequency at $_iata.'),
+          eyebrow('Air traffic control simulator · six airports'),
+          h1('Take the frequency. Six airports.'),
           Text.rich(TextSpan(children: [
-            const TextSpan(text: 'Vector it, sequence it, land it. Push it, taxi it, launch it. Real traffic into San Francisco International, on your phone, '),
+            const TextSpan(text: 'Vector it, sequence it, land it. Push it, taxi it, launch it. Real traffic into San Francisco, New York JFK, Paris, Singapore, Tokyo and Dubai, on your phone, '),
             TextSpan(text: 'with your voice', style: TextStyle(color: AtcColors.accent.withValues(alpha: 1), fontStyle: FontStyle.italic, fontWeight: FontWeight.w700)),
             const TextSpan(text: '.'),
           ]), style: const TextStyle(fontSize: 15.5, height: 1.45, color: _ink2)),
-          Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [cta('Play now', () => widget.onStart(_cfg)), Text('Free · works offline · swipe, it loops', style: _mono.copyWith(fontSize: 10.5, color: _ink3))]),
+          Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [cta('Play now', _setup), Text('Free · works offline · swipe, it loops', style: _mono.copyWith(fontSize: 10.5, color: _ink3))]),
         ]);
     art(50, 64, 84, 95, (lp) => [
-          eyebrow('01 · The airport'),
-          h2('The real $_iata, every line of it.'),
-          body('Built from OpenStreetMap: the runways, every taxiway, every stand and hold-short line. Taxi routes are found on the real network, with turns a 747 can actually make.'),
+          eyebrow('01 · The airports'),
+          h2('Six real airports, every line of them.'),
+          body('Built from OpenStreetMap: every runway, taxiway, stand and hold-short line. Taxi routes are found on the real network, with turns a 747 can actually make.'),
           Wrap(spacing: 16, runSpacing: 6, children: [
             for (final (n, l) in _stats)
-              Text.rich(TextSpan(children: [TextSpan(text: '${(n * (1 - math.pow(1 - lp, 3))).round()} ', style: _mono.copyWith(fontSize: 20, fontWeight: FontWeight.w800, color: _ink)), TextSpan(text: l, style: const TextStyle(fontSize: 12, color: _ink3))])),
+              Text.rich(TextSpan(children: [TextSpan(text: '${_ft((n * (1 - math.pow(1 - lp, 3))).round())} ', style: _mono.copyWith(fontSize: 20, fontWeight: FontWeight.w800, color: _ink)), TextSpan(text: l, style: const TextStyle(fontSize: 12, color: _ink3))])),
           ]),
         ]);
     art(100, 112, 136, 145, (_) => [
           eyebrow('02 · Approach'),
-          h2('Build the line into 28 Right.'),
+          h2('Build the line onto the ILS.'),
           body('Turn arrivals off the downwind, descend them through each other, slot them onto the ILS at 30° or less. Three miles or a thousand feet, more behind a heavy.'),
           Wrap(children: [for (final c in _approach) code(c)]),
         ]);
@@ -546,28 +554,36 @@ class _LandingScreenState extends State<LandingScreen> with SingleTickerProvider
     art(452, 462, 600, 601, (_) => [
           eyebrow('Free · on your phone · works offline'),
           h1('Your scope. Your sky.'),
-          Wrap(children: [cta('New here? Learn the ropes', widget.onLearn), cta('Choose an airport', _setup, primary: false)]),
+          _startButton(),
+          const SizedBox(height: 10),
           Row(children: [
             for (final (pos, name, what) in const [('tower', 'Tower', 'Ground, pushbacks, runways'), ('approach', 'Approach', 'Vector and sequence the arrivals')])
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: EdgeInsets.only(right: pos == 'tower' ? 8 : 0),
                   child: InkWell(
-                    onTap: () => widget.onStart(_cfg.copyWith(position: pos)),
+                    onTap: () {
+                      _cfg = _cfg.copyWith(position: pos);
+                      _setup();
+                    },
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(color: const Color(0x8C0E1014), borderRadius: BorderRadius.circular(12), border: Border.all(color: _ink.withValues(alpha: 0.15))),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: const TextStyle(fontWeight: FontWeight.w800)), Text(what, style: const TextStyle(fontSize: 12, color: _ink3))]),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Work $name', style: const TextStyle(fontWeight: FontWeight.w800)), Text(what, style: const TextStyle(fontSize: 12, color: _ink3))]),
                     ),
                   ),
                 ),
               ),
           ]),
+          const SizedBox(height: 6),
+          Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: widget.onLearn, icon: const Icon(Icons.school_outlined, size: 18), label: const Text('New here? Learn the ropes in ten minutes'))),
           Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            TextButton(onPressed: () => widget.onStart(_cfg.copyWith(icao: _icao)), child: const Text('Jump in at $_iata')),
             TextButton(onPressed: widget.onSpeechModel, child: Text(widget.speechInstalled ? 'Speech model ✓' : 'Download the speech model')),
             TextButton(onPressed: widget.onAbout, child: const Text('About, privacy, credits')),
+            TextButton(onPressed: () => showReport(context, screen: 'landing'), child: const Text('Report a problem')),
+            for (final (label, page) in const [('The game', StoryPage.game), ('The models', StoryPage.models), ('The fleet', StoryPage.fleet)])
+              TextButton(onPressed: () => openStory(context, page, onPlay: _setup, onLearn: widget.onLearn), child: Text(label)),
             Text('keep swiping and it loops', style: _mono.copyWith(fontSize: 10.5, color: _ink3)),
           ]),
         ]);
@@ -753,9 +769,40 @@ class _LandingScreenState extends State<LandingScreen> with SingleTickerProvider
     return null;
   }
 
+  /// The closing section's start: big, and it goes to the airports, then the set-up.
+  Widget _startButton() => Material(
+        color: AtcColors.accent,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: _setup,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+            child: Row(children: [
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Start a shift', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Color(0xFF1A0F05), height: 1.1)),
+                  SizedBox(height: 3),
+                  Text('Choose an airport, your seat and the traffic', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xB31A0F05))),
+                ]),
+              ),
+              Container(
+                width: 46,
+                height: 46,
+                decoration: const BoxDecoration(color: Color(0x261A0F05), shape: BoxShape.circle),
+                child: const Icon(Icons.arrow_forward_rounded, color: Color(0xFF1A0F05), size: 26),
+              ),
+            ]),
+          ),
+        ),
+      );
+
   // ── your own shift ──
 
   Future<void> _setup() async {
+    final icao = await pickAirport(context, current: _cfg.icao);
+    if (icao == null || !mounted) return;
+    setState(() => _cfg = _cfg.copyWith(icao: icao));
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: AtcColors.surface,
@@ -784,8 +831,7 @@ class _LandingScreenState extends State<LandingScreen> with SingleTickerProvider
                 const SizedBox(height: 4),
                 const Text('The AI works the other seat. Swap any time.', style: TextStyle(color: AtcColors.muted, fontSize: 13)),
                 const SizedBox(height: 14),
-                AirportGrid(value: _cfg.icao, onPick: (i) => set(() => _cfg = _cfg.copyWith(icao: i))),
-                const SizedBox(height: 16),
+                const SizedBox(height: 4),
                 seg('Your seat', const [('tower', 'Tower'), ('approach', 'Approach')], _cfg.position, (v) => _cfg = _cfg.copyWith(position: v)),
                 seg('Traffic', const [('low', 'Quiet'), ('normal', 'Normal'), ('high', 'Busy')], _cfg.difficulty, (v) => _cfg = _cfg.copyWith(difficulty: v)),
                 ListTile(

@@ -19,6 +19,7 @@ import '../models/manifest.dart';
 import '../s1/s1_worker.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'airports.dart';
+import '../net/donate.dart';
 import 'voice.dart';
 
 class ShiftConfig {
@@ -385,6 +386,7 @@ class GameController extends ChangeNotifier with WidgetsBindingObserver {
       final r = await _call<CommandOutcome>('heard', [<String>[text]]);
       if (r == null || !r.sent) Sfx.I.ui('error');   // (a sent call that is refused: the sim's own cue)
       lastCall = CallResult(r ?? const CommandOutcome(ok: false, sent: false, line: '', error: 'Not understood'));
+      unawaited(Donations.I.give(voice.lastPcm, model: voice.label, icao: config.icao, heard: text, line: r?.line, ok: r?.sent ?? false, sayAgain: r?.sayAgain ?? false));
     }
     notifyListeners();
   }

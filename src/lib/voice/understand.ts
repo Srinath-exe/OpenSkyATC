@@ -135,11 +135,39 @@ export function decideL1(u: Understood, r: L1Proposal, ctx: ParseCtx, magVar: nu
   return { ...base, ok: false, sayAgain: false, error: `Check: ${why}: check the command and press Enter`, verify };
 }
 
+/* Radio courtesy and information that real controllers wrap round an instruction and the game has no use for: greetings and
+   goodbyes, the controller naming their own unit ("zurich radar", "ruzyne tower"), "identified", a leading "roger", wind
+   readouts, a rate of climb / descent, "initially". Used only as a second try when the call as heard does not parse, so a
+   call that parses today reads exactly as before. (Measured on the public ATC corpora: ml/s1/freeword/real6.json.) */
+const COURTESY_RE = /\b(good (morning|afternoon|evening|day|night)|hello|hi there|bye bye|good ?bye|bye|thank you( very much)?|thanks|cheers|have a (nice|good) (day|flight|evening|one)|servus|ciao|grüß gott)\b/gi;
+const OWN_UNIT_RE = /(?<!\b(?:contact|monitor|call|to)\s+(?:\S+\s+)?)\b(?!(?:zero|one|two|three|four|five|six|seven|eight|nine|niner|tree|fife|left|right|runway)\b)[a-zäöüé]+ (tower|radar|control|director|centre|center)\b/gi;   // (not "two five center": a runway)
+const WIND_RE = /\bwind (is )?(calm|variable( (one|two|three|four|five|six|seven|eight|nine|zero|niner|tree|fife|\d+)){1,2}( knots)?|((one|two|three|four|five|six|seven|eight|nine|zero|niner|tree|fife|\d+) ){2,3}(degrees )?(and )?((one|two|three|four|five|six|seven|eight|nine|zero|niner|tree|fife|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|\d+) ){1,2}(knots?|kts)( gusting( (one|two|three|four|five|six|seven|eight|nine|zero|ten|twenty|thirty|\d+)){1,2}( knots)?)?)/gi;
+const STOP_WORDS = new Set(['descend', 'climb', 'turn', 'heading', 'speed', 'reduce', 'increase', 'contact', 'squawk', 'cleared', 'runway', 'line', 'hold', 'maintain', 'direct', 'proceed', 'expect', 'go', 'report']);
+export function radioTidy(t: string): string {
+  let s = ` ${t.toLowerCase()} `.replace(COURTESY_RE, ' ').replace(OWN_UNIT_RE, ' ').replace(/\b(is )?identified\b/g, ' ').replace(WIND_RE, ' ').replace(/\b(initially|now)\b/g, ' ');
+  // "your rate of descent not above one eight zero zero feet": out, up to the next instruction
+  const w = s.split(/\s+/).filter(Boolean), keep: string[] = [];
+  for (let i = 0; i < w.length; i++) {
+    if ((w[i] === 'rate' && /^(of|descent|climb)$/.test(w[i + 1] ?? '')) || (w[i] === 'your' && w[i + 1] === 'rate')) { while (i + 1 < w.length && !STOP_WORDS.has(w[i + 1])) i++; continue; }
+    keep.push(w[i]);
+  }
+  // a "roger" / "okay" between the callsign and the instruction
+  return keep.filter((x, i) => !(/^(roger|okay|ok)$/.test(x) && i > 0 && i < keep.length - 1)).join(' ').trim();
+}
+
 export function understand(raw: string, ctx: ParseCtx, magVar = 0): Understood {
   const transcript = tidyTranscript(raw);
   if (!transcript) return { ok: false, line: '', transcript, source: 'none', error: 'Nothing heard' };
   const r = parseCommand(transcript, ctx);
-  if (r.ok && r.ast) return { ok: true, line: canonicalLine(r.ast, magVar), transcript, source: 'L0', error: null };
+  // "roger, descend flight level three one zero": a bare "Roger" must not swallow the instruction that follows it
+  const rogerOnly = r.ok && r.ast && /^\S+ Roger$/.test(canonicalLine(r.ast, magVar)) && /\broger\b(\s+\S+){2,}/i.test(transcript);
+  if (r.ok && r.ast && !rogerOnly) return { ok: true, line: canonicalLine(r.ast, magVar), transcript, source: 'L0', error: null };
+  const lean = radioTidy(transcript);
+  if (rogerOnly) {
+    const r2 = lean ? parseCommand(lean, ctx) : null;
+    return r2?.ok && r2.ast ? { ok: true, line: canonicalLine(r2.ast, magVar), transcript, source: 'L0', error: null } : { ok: true, line: canonicalLine(r.ast!, magVar), transcript, source: 'L0', error: null };
+  }
+  if (lean && lean !== transcript.toLowerCase()) { const r2 = parseCommand(lean, ctx); if (r2.ok && r2.ast) return { ok: true, line: canonicalLine(r2.ast, magVar), transcript, source: 'L0', error: null }; }
   // an answer with something added to it, or two aircraft in one breath (the game's spokenEdits.ts): sent as said
   const toks = tokenize(transcript), c = resolveCallsign(toks, 0, ctx);
   if (c.callsign) {
