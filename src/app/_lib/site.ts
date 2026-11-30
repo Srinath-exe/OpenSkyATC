@@ -7,7 +7,7 @@ export const REPO_URL = 'https://github.com/Srinath-exe/OpenSkyATC';
 export const HF_URL = 'https://huggingface.co/srinath-exe';
 export const MAKER = 'Srinath H';
 /** The day the privacy policy and the terms were last changed. */
-export const LEGAL_DATE = '28 November 2026';
+export const LEGAL_DATE = '30 November 2026';
 /** The public address for mail (the one on the maker's own site). */
 export const CONTACT_EMAIL = '1406srinath@gmail.com';
 export const MAKER_URL = 'https://srinath.aeon-labs.site';

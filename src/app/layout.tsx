@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { DM_Sans } from 'next/font/google'
 import './globals.css'
 import { ReportHost } from '@/game/Report/Report'
+import { AnalyticsHost } from '@/lib/analytics/AnalyticsHost'
 import { DESCRIPTION, MAKER, MAKER_URL, SITE_NAME, SITE_URL, TAGLINE } from './_lib/site'
 
 /* A18: DM Sans variable (wght 100-1000 covers the 300/400/500 tokens) with the opsz axis; the metric fallback
@@ -52,7 +53,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={dmSans.variable}>
-      <body>{children}<ReportHost /></body>
+      <body>{children}<ReportHost /><AnalyticsHost /></body>
     </html>
   )
 }

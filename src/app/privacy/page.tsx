@@ -3,11 +3,11 @@ import Link from 'next/link';
 import { InfoPage } from '../_lib/InfoPage';
 import { CONTACT_EMAIL, LEGAL_DATE, MAKER } from '../_lib/site';
 
-export const metadata: Metadata = { title: 'Privacy', description: 'What OpenATC stores, what it sends, and what it does not: no accounts, no ads, no tracking.', alternates: { canonical: '/privacy' } };
+export const metadata: Metadata = { title: 'Privacy', description: 'What OpenATC stores, what it sends, and what it does not: no accounts, no ads, no cookies for tracking, nothing sold.', alternates: { canonical: '/privacy' } };
 
 export default function PrivacyPage() {
   return (
-    <InfoPage testId="page-privacy" title="Privacy" lead="No account, no ads, no analytics, nothing sold. Your voice is used to understand your call and is not kept, unless you choose to give it to train our speech model.">
+    <InfoPage testId="page-privacy" title="Privacy" lead="No account, no ads, no tracking cookies, nothing sold. We count visits on our own server to see what to improve. Your voice is used to understand your call and is not kept, unless you choose to give it to train our speech model.">
       <p>Last changed {LEGAL_DATE}. OpenATC (this site and the OpenATC app) is run by {MAKER}. For anything about your data, use the <Link href="/contact?topic=privacy">contact form</Link> or write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
 
       <h2>Your voice</h2>
@@ -39,6 +39,7 @@ export default function PrivacyPage() {
       <h2>What reaches our server</h2>
       <ul>
         <li><strong>Page requests.</strong> Like any web server, ours logs your IP address, browser, the page and the time. The logs are deleted after about 14 days.</li>
+        <li id="analytics"><strong>Visit counts, on our own server.</strong> Which pages you open, the buttons and links you click (their names, never what you type), how far you scroll, how long you stay, where you came from (the referring site and any campaign tag in the link), your screen size, language, time zone, browser and kind of device, and the country, region and city your IP address points to. In the game: the airport and seat you pick, whether each call was understood (the words only when it was not, to teach the game more ways of saying things) and how long your shift runs. No cookie is set and nothing is stored in your browser for this; we do not keep your IP address. Visits from one browser on one day share a random id that cannot be linked to another day or to you. No other company sees it. Kept for up to 13 months.</li>
         <li><strong>Crash reports, sent by themselves.</strong> When the game breaks: the error, the page, your browser, screen size and language, the last radio lines of your shift, the words speech recognition heard, and two display settings. No audio and no name. They are kept for as long as they help fix bugs.</li>
         <li><strong>Reports you send.</strong> What you write, record, screenshot or say in the report tool, with the same technical details. You see it before it goes. Recordings, pictures and voice notes are deleted after 90 days. We may use an AI service (Google Gemini) to sort reports; please leave private things out of them.</li>
         <li><strong>Contact form.</strong> Your message, and your email address if you give one so we can answer.</li>
@@ -55,7 +56,7 @@ export default function PrivacyPage() {
 
       <h2>Your choices</h2>
       <p>You can ask what we hold about you, or to have it deleted, through the <Link href="/contact?topic=privacy">contact form</Link>. As there are no accounts, tell us when you wrote or the report’s number so we can find it. Where the law gives you more rights (in the EU, the UK, India or California, for example), we respect them, and you may complain to your data protection authority.</p>
-      <p>We use the server logs, crash reports and reports to keep the game running and fix it (our legitimate interest); the microphone and anything you send us only with your consent, which you can take back at any time.</p>
+      <p>We use the server logs, visit counts, crash reports and reports to keep the game running, fix it and improve it (our legitimate interest); the microphone and anything you send us only with your consent, which you can take back at any time.</p>
 
       <h2>Children</h2>
       <p>OpenATC is for everyone, but it is not aimed at children under 13 and we do not knowingly collect their data. If a child has sent us something, tell us and we will delete it.</p>
